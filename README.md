@@ -40,6 +40,3 @@ GitHub Pages နဲ့ တင်ချင်ရင်: repo **Settings → Pages
 - ElevenLabs API key ကို code ထဲ မထည့်ထားပါ။ App ရဲ့ ⚙️ ထဲမှာ ထည့်ရင် အဲဒီ browser ရဲ့ localStorage ထဲမှာပဲ သိမ်းတယ်။
 - Note တွေကို browser ရဲ့ localStorage ထဲမှာ သိမ်းတယ်။ Browser / ဖုန်း တစ်ခုချင်းစီမှာ သီးသန့်ဖြစ်တယ်။
 - Claude က စာကို အပြည့်ပြန်စီပေးတဲ့ feature ဟာ claude.ai artifact ထဲမှာပဲ အလုပ်လုပ်တယ်။ ဒီ GitHub version မှာတော့ သင်္ကေတတွေကြည့်ပြီး ရိုးရိုးစီတဲ့နည်းနဲ့ပဲ စီပေးတယ်။
-
-## 🎬 Movie Recap MM
-SRT subtitle ကနေ မြန်မာလို ဇာတ်လမ်းပြော script ထုတ်ပေးတဲ့ app: https://htet-dotcom.github.io/english-speaking-notes/movie-recap/ (code: [`movie-recap/`](movie-recap/))
