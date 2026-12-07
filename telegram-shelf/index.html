@@ -132,7 +132,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 <div class="ov" id="ovBak"><div class="dlg">
   <h2>Backup / ပြန်ထည့်ရန်</h2>
-  <p class="hint">Copy ကိုနှိပ်ပြီး Notes ဒါမှမဟုတ် Telegram Saved Messages ထဲ သိမ်းထားပါ။ ပြန်ထည့်ချင်ရင် အောက်မှာ paste လုပ်ပြီး "ပြန်ထည့်မယ်" ကိုနှိပ်ပါ။</p>
+  <p class="hint">Copy ကိုနှိပ်ပြီး Notes ဒါမှမဟုတ် Telegram Saved Messages ထဲ သိမ်းထားပါ။ Script ထုတ်ပေးတဲ့ <b>tgshelf.json</b> ဒါမှမဟုတ် backup ကို ဖိုင်ရွေးပြီး (သို့) paste လုပ်ပြီး "ပြန်ထည့်မယ်" နှိပ်ပါ — ရှိပြီးသားတွေ မပျက်ဘဲ ပေါင်းထည့်ပေးမယ်။</p>
+  <label>ဖိုင်ရွေးရန်<input type="file" id="bFile" accept=".json,application/json,text/plain"></label>
   <textarea id="bakTxt" spellcheck="false"></textarea>
   <div class="end"><button type="button" id="bCopy">Copy</button><button type="button" id="bImp">ပြန်ထည့်မယ်</button><button type="button" class="pri" data-x>ပိတ်မယ်</button></div>
 </div></div>
@@ -248,7 +249,14 @@ $('bBulk').onclick=()=>{$('bCatD').innerHTML=catOpts(OTHER);open('ovBulk')};
 $('bCat').onclick=openCats;
 $('bBak').onclick=()=>{$('bakTxt').value=JSON.stringify(st);open('ovBak')};
 $('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bakTxt').value);toast('Copy ကူးပြီးပြီ')}catch(e){$('bakTxt').select();toast('Copy မရဘူး — စာသားကို ကိုယ်တိုင် select လုပ်ပြီး ကူးပါ')}};
-$('bImp').onclick=()=>{try{const d=JSON.parse($('bakTxt').value);if(!Array.isArray(d.items)||!Array.isArray(d.cats))throw 0;snap();st=d;if(!st.cats.some(c=>c.n===OTHER))st.cats.push({n:OTHER,k:''});save();close();render();toast(st.items.length+' ခု ပြန်ထည့်ပြီးပြီ',undoFn)}catch(e){toast('Backup စာသား မမှန်ဘူး')}};
+$('bFile').onchange=async e=>{const f=e.target.files[0];if(f){$('bakTxt').value=await f.text();$('bImp').click();e.target.value=''}};
+$('bImp').onclick=()=>{try{const d=JSON.parse($('bakTxt').value);if(!Array.isArray(d.items))throw 0;snap();
+  (d.cats||[]).forEach(c=>{if(c&&c.n&&!st.cats.some(x=>x.n===c.n))st.cats.splice(st.cats.length-1,0,{n:String(c.n),k:String(c.k||'')})});
+  if(!st.cats.some(c=>c.n===OTHER))st.cats.push({n:OTHER,k:''});
+  const by=new Map(st.items.map(i=>[String(i.l).toLowerCase(),i]));let add=0,upd=0;
+  d.items.forEach(x=>{if(!x||!x.l)return;const it={id:String(x.id||uid()),a:+x.a||Date.now(),p:x.p?1:0,n:String(x.n||nameFrom(x.l)),l:normLink(x.l),c:st.cats.some(c=>c.n===x.c)?String(x.c):OTHER,t:x.t==='channel'?'channel':'group',o:String(x.o||'')};
+    const old=by.get(it.l.toLowerCase());if(old){Object.assign(old,{n:it.n,c:it.c,t:it.t,o:it.o||old.o});delete old.sample;upd++}else{st.items.push(it);by.set(it.l.toLowerCase(),it);add++}});
+  save();close();render();toast('အသစ် '+add+' ခု ထည့်ပြီ'+(upd?' · '+upd+' ခု update လုပ်ပြီ':''),undoFn)}catch(e){toast('Backup စာသား မမှန်ဘူး')}};
 ['q','type','sort'].forEach(id=>$(id).addEventListener('input',render));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)close()}));
