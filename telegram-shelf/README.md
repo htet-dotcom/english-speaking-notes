@@ -19,6 +19,20 @@ Data နဲ့ login က ဖွင့်ထားတဲ့ browser ထဲမှ�
 
 `gramjs.js` က [GramJS](https://github.com/gram-js/gramjs) (MIT) `telegram@2.26.22` + `qrcode-generator` ကို browser အတွက် bundle လုပ်ထားတာပါ။
 
+## သင်ခန်းစာများ page (`lessons.html`)
+
+Channel ထဲက post တွေ (ဗီဒီယို၊ PDF၊ ဖိုင်၊ စာရှည်) ကို ဆွဲပြီး **အကြောင်းအရာတူရာ** စုပေးတယ် —
+အားသွင်း၊ ပါဝါ/မတက်၊ Display၊ ဘက်ထရီ၊ လိုင်း၊ Software/Flash၊ FRP/iCloud၊ အသံ၊ Camera၊ Board/IC၊ ရေဝင်၊ Tools။
+ဖုန်းအမျိုးအစား (iPhone, Samsung, Oppo…) နဲ့လည်း စစ်လို့ရတယ်။
+
+1. Channel စာရင်း page မှာ QR login အရင်ဝင်ပါ
+2. **သင်ခန်းစာများ →** → **Channel ရွေးပြီး သင်ခန်းစာ ဆွဲမယ်** → channel တွေ အမှန်ခြစ် → **ဆွဲမယ်**
+3. နောက်ပိုင်း **အသစ်တွေပဲ ထပ်ဆွဲမယ်** နဲ့ post အသစ်တွေပဲ ထပ်ယူ
+4. မှားခွဲထားရင် သင်ခန်းစာဘေးက dropdown နဲ့ ရွှေ့ပါ။ **အကြောင်းအရာ ပြင်ရန်** မှာ စကားလုံး/အကြောင်းအရာ အသစ် ထည့်လို့ရတယ်
+
+"Good morning" လို စာတိုတွေ၊ sticker တွေ ကျော်တယ်။ Album တွေ တစ်ခုထဲ ပေါင်းတယ်။ Channel အများကြီးမှာ ထပ်တင်ထားတဲ့ ဖိုင်ကို တစ်ခါပဲ ပြတယ်။
+သင်ခန်းစာတွေကို browser ရဲ့ IndexedDB ထဲ သိမ်းတယ် (ဖိုင်ကိုယ်တိုင် download မလုပ်ဘူး၊ "Telegram မှာ ကြည့်မယ်" နဲ့ မူရင်း post ကို ဖွင့်တယ်)။
+
 ## Script သုံးနည်း (ကွန်ပျူတာမှာ တစ်ခါပဲ setup)
 
 1. Python 3 ထည့်ထားပါ (https://www.python.org)
