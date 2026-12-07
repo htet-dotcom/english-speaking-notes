@@ -3,3 +3,4 @@ config.json
 *.session-journal
 login_qr.png
 tgshelf.json
+__pycache__/
