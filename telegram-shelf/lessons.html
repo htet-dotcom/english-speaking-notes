@@ -12,7 +12,7 @@
    PICTURE the topic drawers with counts, then the lesson list itself
    COLOUR sky band #2b8fd6, white ground, ink #0f2233, amber #f2a516 for selection
    TYPE Outfit for figures + Noto Sans Myanmar for text
-   LAYOUT band with title + sync; topic drawers; brand chips + filters; lesson rows. Phone: stacked */
+   LAYOUT band with title + sync; category drawers (from the text); brand chips + filters; lesson rows. Phone: stacked */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1823);--ink:light-dark(#0f2233,#e7f0f7);--mut:light-dark(#5a6b7a,#93a7b8);--sky:light-dark(#2b8fd6,#174f78);--sky2:light-dark(#e8f3fb,#13283a);--card:light-dark(#ffffff,#122232);--line:light-dark(#d7e3ec,#24394c);--amb:#f2a516}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -34,10 +34,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 button:disabled{opacity:.5;cursor:default}
 .stat{font-size:14px;opacity:.95}
 .stat b{font:700 22px/1 Outfit,sans-serif;margin-right:4px}
-.drawers{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px}
-.dr{flex:none;text-align:start;min-width:120px;padding:10px 12px;border-radius:12px;background:var(--sky2);border:1px solid var(--line);display:grid;gap:2px;height:auto}
+.drawers{display:flex;flex-wrap:wrap;gap:8px;padding:2px 0 10px}
+.dr{flex:0 1 auto;text-align:start;min-width:104px;padding:10px 12px;border-radius:12px;background:var(--sky2);border:1px solid var(--line);display:grid;gap:2px;height:auto}
 .dr .n{font:700 22px/1 Outfit,sans-serif}
 .dr .l{font-weight:600;font-size:14px;white-space:nowrap}
+.dr .r{font-size:12px;color:var(--mut);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.dr.on .r{color:inherit;opacity:.75}
+.dr.unc{border-style:dashed}
+.prog{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px}
+.pbar{flex:1 1 100%;height:8px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.pbar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+.prog button{min-height:34px;font-size:13px;padding:0 12px}
+#why{margin:0 0 12px}
 .dr.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chip{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600}
@@ -69,7 +77,8 @@ button:disabled{opacity:.5;cursor:default}
 .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .log{max-height:200px;overflow-y:auto;font-size:13px;background:var(--sky2);border-radius:10px;padding:8px 10px;margin:0;white-space:pre-wrap}
 .log:empty{display:none}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) auto;gap:6px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+.trow small{color:var(--mut);white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:10;max-width:90vw}
 [hidden]{display:none!important}
 @media(max-width:700px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.filters input{grid-column:1/-1}}
@@ -81,16 +90,19 @@ button:disabled{opacity:.5;cursor:default}
   <h1>သင်ခန်းစာ စုစည်းမှု</h1>
   <p class="sub">Channel တွေထဲက ဗီဒီယို၊ PDF၊ စာ သင်ခန်းစာတွေကို အကြောင်းအရာတူရာ စုထားတယ် · <a href="./">← Channel စာရင်း</a></p>
   <div class="bar">
-    <button id="bSync">Channel ရွေးပြီး သင်ခန်းစာ ဆွဲမယ်</button>
-    <button id="bUpd" class="ghost">အသစ်တွေပဲ ထပ်ဆွဲမယ်</button>
-    <button id="bTop" class="ghost">အကြောင်းအရာ ပြင်ရန်</button>
+    <button id="bAll">Channel အကုန် ဖတ်ပြီး ခွဲမယ်</button>
+    <button id="bUpd" class="ghost">အသစ်တွေပဲ ထပ်ဖတ်မယ်</button>
+    <button id="bSync" class="ghost">Channel ရွေးမယ်</button>
+    <button id="bTop" class="ghost">Category ပြင်ရန်</button>
     <span class="stat" id="stat"></span>
   </div>
+  <div class="prog" id="prog" hidden><div class="pbar"><i id="pfill"></i></div><span id="ptxt"></span> <button id="pStop" type="button">ရပ်မယ်</button></div>
 </div></header>
 
 <main class="band"><div class="wrap">
   <nav class="drawers" id="drawers" aria-label="အကြောင်းအရာ"></nav>
-  <div class="chips" id="brands" aria-label="ဖုန်းအမျိုးအစား"></div>
+  <div class="chips" id="brands" aria-label="ဖုန်းအမှတ်တံဆိပ်"></div>
+  <p class="hint" id="why"></p>
   <div class="filters">
     <input id="q" type="search" placeholder="ရှာရန် — ဥပမာ အားမဝင်၊ A12၊ PMIC" aria-label="ရှာရန်">
     <select id="fCh" aria-label="Channel"><option value="">Channel အားလုံး</option></select>
@@ -115,61 +127,94 @@ button:disabled{opacity:.5;cursor:default}
 </div></div>
 
 <div class="ov" id="ovTop"><div class="dlg">
-  <h2>အကြောင်းအရာများ</h2>
-  <p class="hint">စကားလုံး (ကော်မာခြား) ပါတဲ့ သင်ခန်းစာက အဲ့ဒီ အကြောင်းအရာထဲ ရောက်မယ်။ ပြင်ပြီးရင် ချက်ချင်း ပြန်ခွဲပေးမယ် (ကိုယ်တိုင်ရွှေ့ထားတာတွေ မပြောင်းဘူး)။</p>
+  <h2>Category များ</h2>
+  <p class="hint">Category တွေကို post စာသားထဲမှာ တကယ်ထပ်ခါထပ်ခါ ပါတဲ့ စကားလုံးတွေကနေ ထုတ်ထားတာပါ။ နာမည်ပြောင်းလို့ရတယ် (နာမည်တူပေးရင် ပေါင်းသွားမယ်)။ ✕ က အဲ့ဒီ စကားလုံးနဲ့ မခွဲတော့ဘဲ ကျန်တဲ့ စကားလုံးတွေနဲ့ ပြန်ခွဲမယ်။</p>
   <div id="tList" style="display:grid;gap:8px"></div>
-  <div class="trow"><input id="tNewN" placeholder="နာမည်"><input id="tNewK" placeholder="စကားလုံးများ"><button id="tAdd" type="button">ထည့်</button></div>
-  <div class="end"><button type="button" id="tReset">မူလအတိုင်း</button><button type="button" class="pri" data-x>ပြီးပြီ</button></div>
+  <div class="end"><button type="button" id="tReset">ပြင်ထားတာ အကုန်ဖျက်</button><button type="button" class="pri" data-x>ပြီးပြီ</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
 
 <script>
 {
-const OTHER='အခြား';
-const TOPICS0=[
- {n:'အားသွင်း',k:'charging,charge,အားသွင်း,အားမဝင်,အားမသွင်း,charger,usb,tristar,hydra,type-c,charging port,fast charge'},
- {n:'ပါဝါ / မတက်',k:'dead,no power,မတက်,ပါဝါ,power,boot loop,restart,short,pmic,power ic,vcc,current'},
- {n:'Display / Touch',k:'lcd,display,screen,touch,မျက်နှာပြင်,ဖန်,backlight,oled,မီးမလင်း,touch ic,glass'},
- {n:'ဘက်ထရီ',k:'battery,ဘက်ထရီ,ဓာတ်ခဲ,battery health,cycle'},
- {n:'လိုင်း / Network',k:'network,signal,no service,baseband,လိုင်း,sim,imei,wifi,bluetooth,searching,rf,lte'},
- {n:'Software / Flash',k:'flash,firmware,software,dead boot,stock rom,odin,sp flash,umt,unlocktool,ဆော့ဖ်ဝဲ,rom,qfil,edl,miracle,chimera,update'},
- {n:'FRP / Unlock / iCloud',k:'frp,google account,unlock,icloud,bypass,mdm,passcode,pattern,lock,ဖွင့်မရ,password reset'},
- {n:'အသံ / Speaker / Mic',k:'speaker,mic,earpiece,audio,အသံ,စပီကာ,ringer,codec,headphone'},
- {n:'Camera / Face ID',k:'camera,face id,ကင်မရာ,true depth,flash light,ဓာတ်မီး'},
- {n:'Board / IC / Soldering',k:'board,reball,solder,ဆော်ဒါ,jumper,schematic,diagram,multimeter,ic,cpu,emmc,ufs,nand,ဘုတ်'},
- {n:'ရေဝင်',k:'water,ရေဝင်,ultrasonic,corrosion,သံချေး'},
- {n:'Tools / ပစ္စည်း',k:'hot air,microscope,မီးပူ,dongle,box,tool,flux,stencil,power supply,ကိရိယာ'},
- {n:OTHER,k:''}];
-const BRANDS=[['iPhone','iphone,ios,apple,ipad'],['Samsung','samsung,galaxy,sm-'],['Oppo','oppo'],['Vivo','vivo'],['Xiaomi','xiaomi,redmi,poco,mi '],['Huawei','huawei,honor'],['Realme','realme'],['Infinix/Tecno','infinix,tecno,itel']];
-
+const UNC='မခွဲရသေး';
+// ဖုန်းအမှတ်တံဆိပ် — category မလုပ်ဘဲ filter အဖြစ်ပဲ သုံး (စာထဲမှာ နာမည်ပါမှ)
+const BRANDS=[['iPhone','iphone,ios,apple,ipad'],['Samsung','samsung,galaxy'],['Oppo','oppo'],['Vivo','vivo'],['Xiaomi','xiaomi,redmi,poco'],['Huawei','huawei,honor'],['Realme','realme'],['Infinix/Tecno','infinix,tecno,itel'],['Nokia','nokia'],['Android','android']];
+const BW=new Set(BRANDS.flatMap(([,k])=>k.split(',')));
+const generic=t=>/\d/.test(t)||BW.has(t)||/နည်း$/.test(t)||t==='အပိုင်း'||t==='ခန်းစာ'||t==='သင်ခန်း';
+const brandsOf=x=>{const w=terms(x.ti+' '+x.tx+' '+(x.f||''));return BRANDS.filter(([,k])=>k.split(',').some(b=>w.has(b))).map(([n])=>n)};
+const STOP=new Set('the and for with how this that you your are was were from all new video videos part lesson lessons class course courses free link links join channel group telegram http https www com download file files pdf mp4 mkv zip rar apk full more can will not one two has have just like get use now only also our its via per set day time today please share follow subscribe youtube facebook tiktok page good very best watch see here there which what when why who they them him her his she out off any each than then too but yes into about after before over under again ep episode no vol update updated version mb gb hd min sec'.split(' '));
+const STOPSYL=new Set('ပါ တယ် မယ် နဲ့ ကို က များ တွေ ရဲ့ မှာ လည်း ပြီး သည် ၏ ရန် ဖို့ လို့ ရင် တဲ့ သော တို့ ဒီ ဟာ ရှိ ဖြစ် နေ ပေး ချင် ရ ပြီ သူ ကျွန် တော် ခင်ဗျာ ရှင် နော် ဗျ ဘဲ ပဲ လဲ လား ဖြင့် နှင့် ထဲ ပေါ် ကြ ခဲ့ မည် ရာ နိုင် စေ သာ ဆို ပေါ့'.split(' '));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)};
-const log=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight};
+const log=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;const t=m.trim();if(t){$('ptxt').textContent=t;$('prog').hidden=false}};
 const open=id=>$(id).classList.add('open');
 const close=()=>document.querySelectorAll('.ov.open').forEach(o=>o.classList.remove('open'));
 
-let topics=JSON.parse(ls('tg_topics')||'null')||TOPICS0.map(t=>({...t}));
+let alias=JSON.parse(ls('tg_alias')||'{}');      // term -> နာမည်
+let ignore=new Set(JSON.parse(ls('tg_ignore')||'[]'));
+let cats=[];                                     // [{n,terms,c,rel}]
 let chans=JSON.parse(ls('tg_chans')||'{}');   // id -> {t:title,u:username,last:maxMsgId}
 let L=[];                                       // lessons
-let cur='',brand='',shown=60,tg=null,stop=false;
+let cur='',brand='',shown=60,tg=null,stop=false,syncing=false;
 
 /* ---- IndexedDB (သင်ခန်းစာ ထောင်ချီ သိမ်းဖို့) ---- */
 const idb=new Promise((res,rej)=>{try{const r=indexedDB.open('tgshelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('lessons',{keyPath:'k'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 async function dbAll(){const d=await idb;return new Promise((res,rej)=>{const q=d.transaction('lessons').objectStore('lessons').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function dbPut(arr){if(!arr.length)return;const d=await idb;return new Promise((res,rej)=>{const tx=d.transaction('lessons','readwrite');const s=tx.objectStore('lessons');arr.forEach(x=>s.put(x));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
-const saveMeta=()=>{ls('tg_chans',JSON.stringify(chans));ls('tg_topics',JSON.stringify(topics))};
+const saveMeta=()=>{ls('tg_chans',JSON.stringify(chans));ls('tg_alias',JSON.stringify(alias));ls('tg_ignore',JSON.stringify([...ignore]))};
 
-/* ---- ခွဲခြင်း ---- */
-const kws=s=>(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
-function hits(text,k){if(k.length<=3&&/^[\x00-\x7f]+$/.test(k)){const m=text.match(new RegExp('(^|[^a-z0-9])'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-z0-9])','g'));return m?m.length:0}return text.split(k).length-1}
-function classify(x){const title=(x.ti||'').toLowerCase(),all=(x.ti+' '+x.tx+' '+(x.f||'')).toLowerCase();let best=OTHER,top=0;
-  for(const t of topics){let s=0;for(const k of kws(t.k)){s+=2*hits(title,k)+Math.min(hits(all,k),4)}if(s>top){top=s;best=t.n}}return best}
-function brandsOf(x){const all=(' '+x.ti+' '+x.tx+' '+(x.f||'')+' ').toLowerCase();return BRANDS.filter(([,k])=>kws(k).some(w=>all.includes(w))).map(([n])=>n)}
-function reclassify(){L.forEach(x=>{if(!x.mt)x.tp=classify(x);x.br=brandsOf(x)});dbPut(L)}
-
+/* ---- စာသားထဲက စကားလုံးတွေကနေ category ထုတ်ခြင်း ---- */
+const sylls=run=>run.replace(/(?<!္)([က-ဪဿ၌-၏])(?![်္])/g,'|$1').split('|').filter(Boolean);
+function terms(text){
+  const out=new Set();text=(text||'').toLowerCase().replace(/https?:\/\/\S+|t\.me\/\S+|@\w+/g,' ');
+  for(const t of text.match(/[a-z0-9][a-z0-9+]*(?:-[a-z0-9]+)*/g)||[]){
+    if(/\d/.test(t)&&/[a-z]/.test(t)&&t.length>=2&&t.length<=12)out.add(t);
+    else if(/^[a-z][a-z+]{2,}$/.test(t)&&!STOP.has(t))out.add(t)}
+  for(const run of text.replace(/[၊။၀-၉]/g,' ').match(/[က-႟]+/g)||[]){
+    const sy=sylls(run);for(let i=0;i+1<sy.length;i++){if(!STOPSYL.has(sy[i])&&!STOPSYL.has(sy[i+1]))out.add(sy[i]+sy[i+1])}}
+  return out}
+const nameOf=t=>alias[t]||auto[t]||t;
+let auto={};   // term -> စာထဲက စကားလုံးအပြည့် (ဥပမာ ဘက်ထ -> ဘက်ထရီ)
+function expand(t,ds){
+  if(!/[\u1000-\u109F]/.test(t))return t;const cnt=new Map();
+  for(const d of ds){const seen=new Set();
+    for(const run of (d.x.ti+'\n'+d.x.tx).toLowerCase().replace(/[\u104A\u104B\u1040-\u1049]/g,' ').match(/[\u1000-\u109F]+/g)||[]){
+      const sy=sylls(run);for(let i=0;i<sy.length;i++)for(let n=3;n<=6&&i+n<=sy.length;n++){const g=sy.slice(i,i+n).join('');if(g.includes(t)&&!STOPSYL.has(sy[i])&&!STOPSYL.has(sy[i+n-1]))seen.add(g)}}
+    seen.forEach(g=>cnt.set(g,(cnt.get(g)||0)+1))}
+  let best=t;for(const [g,c] of cnt)if(c>=Math.max(2,ds.length*0.6)&&g.length>best.length)best=g;
+  return best}
+function cluster(){
+  const docs=L.map(x=>({x,tt:terms(x.ti+' '+(x.f||'').replace(/[_.\-]+/g,' ')),all:terms(x.ti+'\n'+x.tx+' '+(x.f||'').replace(/[_.\-]+/g,' '))}));
+  const N=docs.length,df=new Map();docs.forEach(d=>d.all.forEach(t=>df.set(t,(df.get(t)||0)+1)));
+  const minDf=Math.max(3,Math.ceil(N*0.004)),maxDf=Math.max(minDf+1,N*0.3);
+  // မကြာခဏ ပါပေမဲ့ အကုန်နီးပါးမှာ ပါနေတာ (ဥပမာ "သင်ခန်းစာ") မယူဘူး
+  const cand=[...df].filter(([t,n])=>n>=minDf&&n<=maxDf&&!ignore.has(t)&&!generic(t)).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length);
+  const covered=new Uint8Array(N),chosen=[];
+  for(const [t] of cand){if(chosen.length>=40)break;let tot=0,cov=0;
+    docs.forEach((d,i)=>{if(d.all.has(t)){tot++;if(covered[i])cov++}});
+    if(cov>tot*0.7)continue;
+    chosen.push(t);docs.forEach((d,i)=>{if(d.all.has(t))covered[i]=1})}
+  const cset=new Set(chosen),groups=new Map();
+  auto={};for(const t of chosen){if(!alias[t])auto[t]=expand(t,docs.filter(d=>d.all.has(t)))}
+  for(const d of docs){const x=d.x;
+    if(x.mt&&x.tp){(groups.get(x.tp)||groups.set(x.tp,[]).get(x.tp)).push(d);continue}
+    let best=null,bs=-1;for(const t of d.all){if(!cset.has(t))continue;const sc=(d.tt.has(t)?1e6:0)+df.get(t);if(sc>bs){bs=sc;best=t}}
+    x.tp=best?nameOf(best):UNC;(groups.get(x.tp)||groups.set(x.tp,[]).get(x.tp)).push(d)}
+  // သင်ခန်းစာ နည်းလွန်းတဲ့ category တွေ ဖျက် (မသေချာရင် မခွဲ)
+  cats=[];for(const [n,ds] of groups){
+    if(n===UNC)continue;
+    if(ds.length<minDf&&!ds.some(d=>d.x.mt)){ds.forEach(d=>d.x.tp=UNC);continue}
+    ds.forEach(d=>d.x.br=brandsOf(d.x));
+    const myTerms=chosen.filter(t=>nameOf(t)===n),co=new Map();
+    ds.forEach(d=>d.all.forEach(t=>{if(!myTerms.includes(t)&&!cset.has(t)&&!generic(t)&&df.get(t)>=minDf&&df.get(t)<=maxDf)co.set(t,(co.get(t)||0)+1)}));
+    const rel=[...co].filter(([t])=>!n.includes(t)).sort((a,b)=>b[1]-a[1]).slice(0,3).map(a=>a[0]);
+    cats.push({n,terms:myTerms,c:ds.length,rel})}
+  (groups.get(UNC)||[]).forEach(d=>d.x.br=brandsOf(d.x));
+  cats.sort((a,b)=>b.c-a.c);
+}
 /* ---- Telegram message -> သင်ခန်းစာ ---- */
 function parse(m,ch){
   const tx=(m.message||'').trim();let ty='text',f='',dur=0,size=0,doc='';
@@ -214,24 +259,25 @@ async function openPicker(){
   $('pkBody').hidden=false;$('pkGo').disabled=false}
 
 async function sync(list,limit){
-  stop=false;$('pkStop').hidden=false;$('pkGo').disabled=true;$('bSync').disabled=$('bUpd').disabled=true;let total=0;
-  for(const d of list){if(stop)break;
+  if(syncing)return;syncing=true;stop=false;$('pkStop').hidden=false;$('pkGo').disabled=true;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=true;let total=0;
+  $('prog').hidden=false;
+  for(const [di,d] of list.entries()){if(stop)break;$('pfill').style.width=(di/list.length*100)+'%';
     const ch=chans[d.id]||(chans[d.id]={id:d.id,t:d.t,u:d.u,bc:d.bc,last:0});Object.assign(ch,{t:d.t,u:d.u,bc:d.bc});
     log('⏳ '+d.t+(ch.last?' (အသစ်တွေ)':''));let got=0,seen=0,batch=[],max=ch.last;
     try{for await(const m of tg.iterMessages(d.ent,{limit:ch.last?undefined:(limit||undefined),minId:ch.last||0})){
         if(stop)break;seen++;if(m.id>max)max=m.id;const x=parse(m,ch);
         if(x){const prev=x.g&&batch.find(b=>b.g===x.g);
-          if(prev){if(x.tx&&!prev.tx.includes(x.tx)){prev.tx=(prev.tx+'\n'+x.tx).slice(0,600);if(!prev.ti||/^(ဗီဒီယို|ပုံ|ဖိုင်|PDF)$/.test(prev.ti))prev.ti=x.ti}prev.n=(prev.n||1)+1;prev.tp=classify(prev);prev.br=brandsOf(prev);if(x.id<prev.id){prev.id=x.id;prev.l=x.l}}
-          else{x.tp=classify(x);x.br=brandsOf(x);batch.push(x);got++}}
+          if(prev){if(x.tx&&!prev.tx.includes(x.tx)){prev.tx=(prev.tx+'\n'+x.tx).slice(0,600);if(!prev.ti||/^(ဗီဒီယို|ပုံ|ဖိုင်|PDF)$/.test(prev.ti))prev.ti=x.ti}prev.n=(prev.n||1)+1;if(x.id<prev.id){prev.id=x.id;prev.l=x.l}}
+          else{x.tp=UNC;batch.push(x);got++}}
         if(seen%200===0){log('   … post '+seen+' ခု စစ်ပြီး၊ သင်ခန်းစာ '+got);}
         if(batch.length>=300){await commit(batch);batch=[]}}
       await commit(batch);ch.last=max;saveMeta();total+=got;log('✓ '+d.t+' — သင်ခန်းစာ '+got+' ခု (post '+seen+')')}
     catch(e){await commit(batch);log('✗ '+d.t+' — '+(e.errorMessage||e.message))}}
-  log('\nပြီးပြီ — သင်ခန်းစာ အသစ် '+total+' ခု');toast('သင်ခန်းစာ အသစ် '+total+' ခု');
-  $('pkStop').hidden=true;$('pkGo').disabled=false;$('bSync').disabled=$('bUpd').disabled=false;render()}
+  $('pfill').style.width='100%';log((stop?'ရပ်လိုက်ပြီ':'ပြီးပြီ')+' — သင်ခန်းစာ အသစ် '+total+' ခု၊ category '+cats.length+' ခု ခွဲပြီး');ls('tg_auto','1');
+  syncing=false;$('pkStop').hidden=true;$('pStop').hidden=true;$('pkGo').disabled=false;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=false;render()}
 async function commit(batch){if(!batch.length)return;
   // album ဖြစ်ပြီး batch ခြားသွားရင်တောင် key မထပ်အောင် ရှိပြီးသားကို အစားထိုး
-  const map=new Map(L.map(x=>[x.k,x]));batch.forEach(x=>{const o=map.get(x.k);if(o&&o.mt){x.tp=o.tp;x.mt=1}map.set(x.k,x)});L=[...map.values()];await dbPut(batch);render()}
+  const map=new Map(L.map(x=>[x.k,x]));batch.forEach(x=>{const o=map.get(x.k);if(o&&o.mt){x.tp=o.tp;x.mt=1}map.set(x.k,x)});L=[...map.values()];cluster();await dbPut(L);render()}
 
 /* ---- ပြသခြင်း ---- */
 const fmtD=s=>{const d=new Date(s*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -250,36 +296,47 @@ function filtered(ignoreTopic){
 function render(){
   $('stat').innerHTML=`<b>${L.length}</b>သင်ခန်းစာ · <b>${Object.keys(chans).length}</b>channel`;
   const base=filtered(true),cnt={};base.forEach(x=>cnt[x.tp]=(cnt[x.tp]||0)+1);
-  $('drawers').innerHTML=`<button class="dr ${!cur?'on':''}" data-tp=""><span class="n">${base.length}</span><span class="l">အားလုံး</span></button>`+topics.filter(t=>cnt[t.n]||cur===t.n||!base.length).map(t=>`<button class="dr ${cur===t.n?'on':''}" data-tp="${esc(t.n)}"><span class="n">${cnt[t.n]||0}</span><span class="l">${esc(t.n)}</span></button>`).join('');
-  $('brands').innerHTML=`<button class="chip ${!brand?'on':''}" data-br="">ဖုန်း အားလုံး</button>`+BRANDS.map(([n])=>`<button class="chip ${brand===n?'on':''}" data-br="${esc(n)}">${esc(n)}</button>`).join('');
+  const list0=cats.filter(c=>cnt[c.n]||cur===c.n);
+  $('drawers').innerHTML=`<button class="dr ${!cur?'on':''}" data-tp=""><span class="n">${base.length}</span><span class="l">အားလုံး</span></button>`+
+    list0.map(c=>`<button class="dr ${cur===c.n?'on':''}" data-tp="${esc(c.n)}"><span class="n">${cnt[c.n]||0}</span><span class="l">${esc(c.n)}</span>${c.rel.length?`<span class="r">${esc(c.rel.join(' · '))}</span>`:''}</button>`).join('')+
+    (cnt[UNC]?`<button class="dr unc ${cur===UNC?'on':''}" data-tp="${UNC}"><span class="n">${cnt[UNC]}</span><span class="l">${UNC}</span><span class="r">ဘယ် category နဲ့မှ မကိုက်</span></button>`:'');
+  const bc={};L.forEach(x=>(x.br||[]).forEach(b=>bc[b]=(bc[b]||0)+1));
+  $('brands').innerHTML=Object.keys(bc).length?`<button class="chip ${!brand?'on':''}" data-br="">ဖုန်း အားလုံး</button>`+BRANDS.filter(([n])=>bc[n]).map(([n])=>`<button class="chip ${brand===n?'on':''}" data-br="${esc(n)}">${esc(n)} ${bc[n]}</button>`).join(''):'';
+  $('why').textContent=L.length?'Category '+cats.length+' ခုကို post '+L.length+' ခုရဲ့ စာသားထဲမှာ ထပ်ခါထပ်ခါ ပါတဲ့ စကားလုံးတွေကနေ ထုတ်ထားတာ။ အောက်က စကားလုံးလေးတွေက အဲ့ category ထဲမှာ အများဆုံး တွဲပါတာတွေ။':'';
   const chSel=$('fCh').value;$('fCh').innerHTML='<option value="">Channel အားလုံး</option>'+Object.values(chans).sort((a,b)=>a.t.localeCompare(b.t)).map(c=>`<option value="${esc(c.id)}" ${c.id===chSel?'selected':''}>${esc(c.t)}</option>`).join('');
   let list=base.filter(x=>!cur||x.tp===cur);const so=$('fSo').value;
   list.sort(so==='old'?(a,b)=>a.d-b.d:so==='ch'?(a,b)=>(chans[a.ch]?.t||'').localeCompare(chans[b.ch]?.t||'')||b.d-a.d:(a,b)=>b.d-a.d);
-  const tOpts=sel=>topics.map(t=>`<option ${t.n===sel?'selected':''}>${esc(t.n)}</option>`).join('');
+  const tOpts=sel=>[...cats.map(c=>c.n),UNC].map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
   $('list').innerHTML=list.length?list.slice(0,shown).map(x=>`<article class="ls">
     <div class="ic ${x.ty}">${TYN[x.ty]}</div>
     <div><h3>${esc(x.ti)}</h3>${x.tx&&x.tx.split('\n').slice(1).join(' ').trim()?`<p>${esc(x.tx.split('\n').slice(1).join(' '))}</p>`:''}
       <div class="meta"><span>${esc(chans[x.ch]?.t||'')}</span><span>${fmtD(x.d)}</span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.size?`<span>${fmtSize(x.size)}</span>`:''}${x.n>1?`<span>${x.n} ဖိုင်</span>`:''}${(x.br||[]).map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.dup?`<span class="tag">+${x.dup} channel မှာ ထပ်ရှိ</span>`:''}</div>
       <div class="acts">${/^https:\/\//.test(x.l)?`<a class="btn" href="${esc(x.l)}" target="_blank" rel="noopener">Telegram မှာ ကြည့်မယ်</a>`:''}<select data-mv="${esc(x.k)}" aria-label="အကြောင်းအရာ ရွှေ့ရန်">${tOpts(x.tp)}</select></div></div>
-  </article>`).join(''):`<div class="empty">${L.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':'သင်ခန်းစာ မရှိသေးဘူး — "Channel ရွေးပြီး သင်ခန်းစာ ဆွဲမယ်" ကိုနှိပ်ပါ'}</div>`;
+  </article>`).join(''):`<div class="empty">${L.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':syncing?'Channel တွေထဲက post တွေ ဖတ်နေတယ်...':ls('tg_sess')?'"Channel အကုန် ဖတ်ပြီး ခွဲမယ်" ကိုနှိပ်ပါ':'Login မဝင်ရသေးဘူး — <a href="./">Channel စာရင်း page</a> မှာ "Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်" နဲ့ QR login အရင်ဝင်ပါ'}</div>`;
   $('bMore').hidden=list.length<=shown;$('bMore').textContent='ထပ်ပြမယ် ('+(list.length-shown)+' ခု ကျန်)'}
 
 function openTopics(){
-  $('tList').innerHTML=topics.map((t,i)=>`<div class="trow"><input data-tn="${i}" value="${esc(t.n)}" ${t.n===OTHER?'disabled':''} aria-label="နာမည်"><input data-tk="${i}" value="${esc(t.k)}" aria-label="စကားလုံး">${t.n===OTHER?'<span></span>':`<button data-td="${i}" aria-label="ဖျက်ရန်">✕</button>`}</div>`).join('');
+  $('tList').innerHTML=cats.length?cats.map((c,i)=>`<div class="trow"><input data-tn="${i}" value="${esc(c.n)}" aria-label="နာမည်"><small>${c.c} ခု</small><button data-td="${i}" aria-label="ဒီ စကားလုံးနဲ့ မခွဲတော့">✕</button></div>`).join(''):'<p class="hint">Category မရှိသေးဘူး — channel တွေ အရင်ဖတ်ပါ</p>';
   open('ovTop')}
-
+const regroup=()=>{cluster();dbPut(L);saveMeta();render()};
+async function syncAll(){
+  $('prog').hidden=false;$('pStop').hidden=false;$('ptxt').textContent='Telegram နဲ့ ချိတ်နေတယ်...';render();
+  try{await connect();$('ptxt').textContent='Join ထားတဲ့ channel / group တွေ ရှာနေတယ်...';
+    const ds=(await tg.getDialogs({limit:500})).filter(d=>d.isChannel||d.isGroup);
+    await sync(ds.map(d=>({id:String(d.entity.id),t:d.title||'',u:d.entity.username||'',bc:d.entity.className==='Channel',ent:d.entity})),1000)}
+  catch(e){$('ptxt').textContent=e.message==='LOGIN'?loginMsg:'မရဘူး: '+(e.errorMessage||e.message);$('pStop').hidden=true;syncing=false;render()}}
 /* ---- events ---- */
 document.addEventListener('click',e=>{const b=e.target.closest('button,[data-x]');if(!b)return;
   if(b.hasAttribute('data-x')){close();return}
   if(b.dataset.tp!==undefined){cur=b.dataset.tp;shown=60;render();return}
   if(b.dataset.br!==undefined){brand=b.dataset.br;shown=60;render();return}
-  if(b.dataset.td){const t=topics[+b.dataset.td];topics.splice(+b.dataset.td,1);L.forEach(x=>{if(x.tp===t.n){x.tp=OTHER;x.mt=0}});if(cur===t.n)cur='';saveMeta();reclassify();render();openTopics()}});
+  if(b.dataset.td){const c=cats[+b.dataset.td];c.terms.forEach(t=>ignore.add(t));L.forEach(x=>{if(x.tp===c.n)x.mt=0});if(cur===c.n)cur='';regroup();openTopics();toast('"'+c.n+'" နဲ့ မခွဲတော့ဘူး — ပြန်ခွဲပြီးပြီ')}});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.mv){const x=L.find(y=>y.k===t.dataset.mv);x.tp=t.value;x.mt=1;dbPut([x]);render();toast('"'+t.value+'" ထဲ ရွှေ့ပြီးပြီ')}
-  if(t.dataset.tn){const tp=topics[+t.dataset.tn],v=t.value.trim();if(!v||topics.some(o=>o!==tp&&o.n===v)){t.value=tp.n;return}L.forEach(x=>{if(x.tp===tp.n)x.tp=v});if(cur===tp.n)cur=v;tp.n=v;saveMeta();dbPut(L);render()}
-  if(t.dataset.tk){topics[+t.dataset.tk].k=t.value;saveMeta();reclassify();render()}});
-$('tAdd').onclick=()=>{const n=$('tNewN').value.trim(),k=$('tNewK').value.trim();if(!n||topics.some(t=>t.n===n))return;topics.splice(topics.length-1,0,{n,k:k||n.toLowerCase()});$('tNewN').value=$('tNewK').value='';saveMeta();reclassify();render();openTopics()};
-$('tReset').onclick=()=>{topics=TOPICS0.map(t=>({...t}));L.forEach(x=>x.mt=0);saveMeta();reclassify();render();openTopics();toast('မူလ အကြောင်းအရာတွေနဲ့ ပြန်ခွဲပြီးပြီ')};
+  if(t.dataset.tn){const c=cats[+t.dataset.tn],v=t.value.trim();if(!v||v===UNC){t.value=c.n;return}c.terms.forEach(tm=>alias[tm]=v);L.forEach(x=>{if(x.mt&&x.tp===c.n)x.tp=v});if(cur===c.n)cur=v;regroup();openTopics()}});
+$('tReset').onclick=()=>{alias={};ignore=new Set();L.forEach(x=>x.mt=0);cur='';regroup();openTopics();toast('ပြင်ထားတာ အကုန်ဖျက်ပြီး ပြန်ခွဲပြီးပြီ')};
+$('bAll').onclick=syncAll;
+$('pStop').onclick=()=>{stop=true;$('ptxt').textContent='ရပ်နေတယ်...'};
 $('bTop').onclick=openTopics;
 $('bSync').onclick=openPicker;
 $('bUpd').onclick=async()=>{const ids=Object.keys(chans);if(!ids.length){openPicker();return}open('ovPick');$('pkBody').hidden=true;$('log').textContent='';$('pkMsg').textContent='Telegram နဲ့ ချိတ်နေတယ်...';
@@ -294,7 +351,9 @@ $('bMore').onclick=()=>{shown+=60;render()};
 ['q','fCh','fTy','fSo'].forEach(id=>$(id).addEventListener('input',()=>{shown=60;render()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
-dbAll().then(a=>{L=a;render()}).catch(()=>{render();toast('ဒီ browser မှာ သိမ်းလို့မရဘူး (private mode ဖြစ်နိုင်)')});
+dbAll().then(a=>{L=a;L.forEach(x=>{if(!x.mt)x.tp=UNC});cluster();render();
+  // ပထမဆုံးအကြိမ် — login ဝင်ထားရင် channel အကုန် အလိုလို ဖတ်မယ်
+  if(!L.length&&ls('tg_sess')&&!ls('tg_auto'))syncAll()}).catch(()=>{render();toast('ဒီ browser မှာ သိမ်းလို့မရဘူး (private mode ဖြစ်နိုင်)')});
 render();
 }
 </script>
