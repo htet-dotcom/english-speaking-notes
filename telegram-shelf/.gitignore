@@ -1,0 +1,6 @@
+config.json
+*.session
+*.session-journal
+login_qr.png
+tgshelf.json
+__pycache__/
