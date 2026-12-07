@@ -1,4 +1,7 @@
-# သင်တန်း Channel စာကြည့်တိုက်
+# Service Note — သင်တန်း Channel စာကြည့်တိုက်
+
+ဖုန်းမှာ **Service Note** app အဖြစ် install လုပ်လို့ရတယ် (Chrome → ⋮ → Add to Home screen / Install app)။
+Speaking Notes app နဲ့ သီးသန့်ပါ — ကိုယ်ပိုင် manifest, icon, service worker ရှိတယ်။
 
 Telegram က သင်တန်း group / channel တွေကို category ခွဲပြီး စုထားဖို့။
 

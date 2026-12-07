@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a9fe6"/><stop offset="1" stop-color="#1f78c0"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <!-- phone -->
+  <rect x="150" y="96" width="176" height="300" rx="30" fill="#0f2233" opacity=".25" transform="translate(10 12)"/>
+  <rect x="150" y="96" width="176" height="300" rx="30" fill="#fff"/>
+  <rect x="168" y="130" width="140" height="222" rx="10" fill="#e8f3fb"/>
+  <rect x="216" y="110" width="44" height="8" rx="4" fill="#9fb8cc"/>
+  <!-- note lines -->
+  <rect x="186" y="156" width="104" height="12" rx="6" fill="#2b8fd6"/>
+  <rect x="186" y="186" width="80" height="10" rx="5" fill="#9fb8cc"/>
+  <rect x="186" y="212" width="92" height="10" rx="5" fill="#9fb8cc"/>
+  <rect x="186" y="238" width="64" height="10" rx="5" fill="#9fb8cc"/>
+  <!-- wrench: head top-right, handle to bottom-left -->
+  <g transform="translate(330 318) rotate(45)">
+    <g transform="translate(7 9)" opacity=".22" fill="#0f2233"><rect x="-17" y="-10" width="34" height="150" rx="17"/><circle cx="0" cy="-30" r="52"/></g>
+    <rect x="-17" y="-10" width="34" height="150" rx="17" fill="#f2a516"/>
+    <path d="M0-82a52 52 0 1 1 0 104a52 52 0 1 1 0-104z" fill="#f2a516"/>
+    <rect x="-16" y="-92" width="32" height="56" rx="4" fill="#2588d3"/>
+    <circle cx="0" cy="118" r="7" fill="#b07400"/>
+  </g>
+</svg>
