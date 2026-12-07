@@ -77,6 +77,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .log:empty{display:none}
 .steps{margin:0;padding-left:20px;font-size:14px}
 [hidden]{display:none!important}
+.lesbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#fff;color:#0f2233;font-weight:600;font-size:15px;text-decoration:none}
 .toast button{min-height:32px;margin-left:10px;background:transparent;color:var(--amb);border:0;padding:0 4px}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.stats{gap:18px}.stats b{font-size:24px}}
 </style>
@@ -90,6 +91,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <button id="bAdd">+ အသစ်ထည့်</button>
     <button id="bBulk" class="ghost">Link အများကြီး ထည့်</button>
     <button id="bTg" class="ghost">Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်</button>
+    <a id="bLes" class="lesbtn" href="lessons.html" hidden>သင်ခန်းစာများ →</a>
   </div>
   <div class="stats" id="stats"></div>
 </div></header>
@@ -158,6 +160,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <div id="tgOk" hidden>
     <p class="hint" id="tgMe"></p>
     <label>Link တွေ (တစ်ကြောင်းကို တစ်ခု)<textarea id="tgLinks" placeholder="https://t.me/xxxx&#10;https://t.me/+AbCdEf"></textarea></label>
+    <p class="hint"><a href="lessons.html"><b>သင်ခန်းစာများ page</b></a> မှာ channel ထဲက ဗီဒီယို၊ PDF တွေကို အကြောင်းအရာတူရာ စုလို့ရတယ်။</p>
     <div class="end"><button type="button" id="tgOut">Logout</button><button type="button" id="tgAll">Join ထားသမျှ အကုန်ယူမယ်</button><button class="pri" type="button" id="tgRun">ဒီ link တွေ ခွဲမယ်</button></div>
   </div>
   <pre class="log" id="tgLog"></pre>
@@ -368,6 +371,7 @@ async function tgStart(){
   }catch(e){tgLog('မရဘူး: '+(e.errorMessage||e.message||e));if(/API_ID|api_id/i.test(e.errorMessage||e.message||'')){ls('tg_id',null);ls('tg_hash',null);tgShow('tgSet')}}
 }
 $('qrDone').onclick=()=>{tgLog('စစ်နေတယ်...');qrKick&&qrKick()};
+if(!/claude\.ai|claudeusercontent/.test(location.hostname))$('bLes').hidden=false;
 $('bTg').onclick=()=>{open('ovTg');tgStart()};
 $('tgGo').onclick=()=>{const id=$('tgId').value.trim(),h=$('tgHash').value.trim();if(!/^\d+$/.test(id)||h.length<16){toast('api_id / api_hash မမှန်ဘူး');return}ls('tg_id',id);ls('tg_hash',h);tgStart()};
 $('tgPw').addEventListener('submit',e=>{e.preventDefault();if(pwResolve){pwResolve($('tgPwIn').value);pwResolve=null;tgShow('tgQr');tgLog('စစ်နေတယ်...')}});
