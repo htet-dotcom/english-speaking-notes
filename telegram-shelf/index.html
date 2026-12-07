@@ -71,6 +71,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .hint{font-size:13px;color:var(--mut);margin:0}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:10;max-width:90vw}
+.qr{display:grid;place-items:center;background:#fff;border-radius:12px;padding:14px;width:min(260px,100%);margin:0 auto}
+.qr svg{width:100%;height:auto;display:block}
+.log{max-height:220px;overflow-y:auto;font-size:13px;background:var(--sky2);border-radius:10px;padding:8px 10px;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log:empty{display:none}
+.steps{margin:0;padding-left:20px;font-size:14px}
+[hidden]{display:none!important}
 .toast button{min-height:32px;margin-left:10px;background:transparent;color:var(--amb);border:0;padding:0 4px}
 @media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.stats{gap:18px}.stats b{font-size:24px}}
 </style>
@@ -83,6 +89,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <input id="q" type="search" placeholder="ရှာရန် — ဥပမာ ဖုန်းပြင်၊ iPhone၊ English" aria-label="ရှာရန်">
     <button id="bAdd">+ အသစ်ထည့်</button>
     <button id="bBulk" class="ghost">Link အများကြီး ထည့်</button>
+    <button id="bTg" class="ghost">Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်</button>
   </div>
   <div class="stats" id="stats"></div>
 </div></header>
@@ -136,6 +143,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   <label>ဖိုင်ရွေးရန်<input type="file" id="bFile" accept=".json,application/json,text/plain"></label>
   <textarea id="bakTxt" spellcheck="false"></textarea>
   <div class="end"><button type="button" id="bCopy">Copy</button><button type="button" id="bImp">ပြန်ထည့်မယ်</button><button type="button" class="pri" data-x>ပိတ်မယ်</button></div>
+</div></div>
+
+<div class="ov" id="ovTg"><div class="dlg">
+  <h2>Telegram နဲ့ ချိတ်ပြီး အလိုလို ခွဲမယ်</h2>
+  <div id="tgNo" hidden><p class="hint">ဒီ page မှာ Telegram နဲ့ ချိတ်လို့ မရဘူး။ GitHub Pages version ကနေ ဖွင့်ပါ:</p><p><a id="tgGh" href="https://htet-dotcom.github.io/english-speaking-notes/telegram-shelf/" target="_blank" rel="noopener">htet-dotcom.github.io/english-speaking-notes/telegram-shelf/</a></p><p class="hint">ပြီးရင် Backup နဲ့ ဒီဘက်ကို data ရွှေ့လို့ရတယ်။</p></div>
+  <div id="tgSet" hidden>
+    <ol class="steps"><li><a href="https://my.telegram.org" target="_blank" rel="noopener">my.telegram.org</a> မှာ ဖုန်းနံပါတ်နဲ့ ဝင်ပါ</li><li><b>API development tools</b> → App တစ်ခုလုပ် (နာမည်ကြိုက်တာ)</li><li>ထွက်လာတဲ့ api_id နဲ့ api_hash ကို အောက်မှာ ထည့်ပါ (တစ်ခါပဲ)</li></ol>
+    <div class="two"><label>api_id<input id="tgId" inputmode="numeric" autocomplete="off"></label><label>api_hash<input id="tgHash" autocomplete="off"></label></div>
+    <div class="end"><button class="pri" type="button" id="tgGo">QR နဲ့ login ဝင်မယ်</button></div>
+  </div>
+  <div id="tgQr" hidden><p class="hint">ဖုန်းက Telegram → <b>Settings → Devices → Link Desktop Device</b> နဲ့ scan ဖတ်ပါ</p><div class="qr" id="qrBox"></div></div>
+  <form id="tgPw" hidden><label>Two-step verification password <span id="pwHint" class="hint"></span><input id="tgPwIn" type="password" autocomplete="current-password"></label><div class="end"><button class="pri">ဝင်မယ်</button></div></form>
+  <div id="tgOk" hidden>
+    <p class="hint" id="tgMe"></p>
+    <label>Link တွေ (တစ်ကြောင်းကို တစ်ခု)<textarea id="tgLinks" placeholder="https://t.me/xxxx&#10;https://t.me/+AbCdEf"></textarea></label>
+    <div class="end"><button type="button" id="tgOut">Logout</button><button type="button" id="tgAll">Join ထားသမျှ အကုန်ယူမယ်</button><button class="pri" type="button" id="tgRun">ဒီ link တွေ ခွဲမယ်</button></div>
+  </div>
+  <pre class="log" id="tgLog"></pre>
+  <p class="hint">ဖတ်ရုံပဲ ဖတ်တယ်။ message မပို့ဘူး၊ join မလုပ်ဘူး။ Login က ဒီ browser ထဲမှာပဲ ရှိတယ် — ဘယ် server ကိုမှ မပို့ဘူး။</p>
+  <div class="end"><button type="button" data-x>ပိတ်မယ်</button></div>
 </div></div>
 
 <div class="toast" id="toast"></div>
@@ -260,6 +287,71 @@ $('bImp').onclick=()=>{try{const d=JSON.parse($('bakTxt').value);if(!Array.isArr
 ['q','type','sort'].forEach(id=>$(id).addEventListener('input',render));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)close()}));
+
+
+/* ---------- Telegram (GitHub Pages ပေါ်မှာပဲ အလုပ်လုပ်) ---------- */
+let tg=null,stop=false,pwResolve=null;
+const tgShow=id=>['tgNo','tgSet','tgQr','tgPw','tgOk'].forEach(x=>$(x).hidden=x!==id);
+const tgLog=m=>{const l=$('tgLog');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight};
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function loadLib(){return new Promise((res,rej)=>{if(window.GramJS)return res();const sc=document.createElement('script');sc.src='gramjs.js';sc.onload=()=>window.GramJS?res():rej();sc.onerror=rej;document.head.appendChild(sc)})}
+function score(title,rest){
+  title=(title||'').toLowerCase();rest=(rest||'').toLowerCase();let best=OTHER,top=0;
+  for(const c of st.cats){let s=0;for(const k of (c.k||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)){
+    if(k.length<=3&&/^[\x00-\x7f]+$/.test(k)){const re=new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g');s+=3*(title.match(re)||[]).length+Math.min((rest.match(re)||[]).length,5)}
+    else{s+=3*title.split(k).length-3+Math.min(rest.split(k).length-1,5)}}
+    if(s>top){top=s;best=c.n}}return best}
+async function tgCall(fn){for(let i=0;i<3;i++){try{return await fn()}catch(e){const w=e.seconds||(/FLOOD_WAIT_(\d+)/.exec(e.errorMessage||'')||[])[1];if(w){tgLog('Telegram က '+w+' စက္ကန့် စောင့်ခိုင်းတယ်...');await sleep((+w+1)*1000)}else throw e}}}
+async function describe(ent,link){
+  const {Api}=GramJS;let about='',kind;
+  if(ent.className==='Channel'){kind=ent.broadcast?'channel':'group';try{const f=await tgCall(()=>tg.invoke(new Api.channels.GetFullChannel({channel:ent})));about=f.fullChat.about||''}catch(e){}}
+  else if(ent.className==='Chat')kind='group';else return null;
+  if(!link)link=ent.username?'https://t.me/'+ent.username:'https://t.me/c/'+ent.id;
+  let posts='';try{const ms=await tgCall(()=>tg.getMessages(ent,{limit:20}));posts=ms.map(m=>(m.message||'').slice(0,300)).join(' ')}catch(e){}
+  const n=ent.title||link;return {n,l:link,t:kind,c:score(n,about+' '+posts),o:about.replace(/\s+/g,' ').slice(0,140)}}
+async function fromLink(raw){
+  const {Api}=GramJS;if(raw.startsWith('@'))raw='t.me/'+raw.slice(1);
+  const m=/(?:t\.me|telegram\.me)\/(\+|joinchat\/)?([A-Za-z0-9_\-]+)/i.exec(raw);if(!m)return null;
+  const priv=!!m[1],key=m[2],link='https://t.me/'+(priv?'+':'')+key;
+  if(priv){const inv=await tgCall(()=>tg.invoke(new Api.messages.CheckChatInvite({hash:key})));
+    if(inv.chat)return describe(inv.chat,link);
+    const about=inv.about||'';return {n:inv.title,l:link,t:inv.broadcast?'channel':'group',c:score(inv.title,about),o:('(join မရသေး) '+about.replace(/\s+/g,' ')).slice(0,140)}}
+  return describe(await tgCall(()=>tg.getEntity(key)),link)}
+function addFound(it){const old=st.items.find(i=>i.l.toLowerCase()===it.l.toLowerCase());
+  if(old){Object.assign(old,{n:it.n,c:it.c,t:it.t,o:it.o||old.o});delete old.sample;return 'u'}st.items.push({id:uid(),a:Date.now(),p:0,...it});return 'a'}
+async function runList(list){
+  if(!tg)return;stop=false;snap();let a=0,u=0,bad=0;$('tgLog').textContent='';
+  for(const [i,job] of list.entries()){if(stop)break;
+    try{const it=await job();if(!it){bad++;continue}const r=addFound(it);r==='a'?a++:u++;tgLog('✓ ['+it.c+'] '+it.n);if(i%5===4){save();render()}}
+    catch(e){bad++;tgLog('✗ '+(job.label||'')+' — '+(e.errorMessage||e.message||e))}
+    await sleep(1200)}
+  save();render();tgLog('\nပြီးပြီ — အသစ် '+a+' · update '+u+(bad?' · မရ '+bad:''));toast('အသစ် '+a+' ခု · update '+u+' ခု',undoFn)}
+async function tgStart(){
+  $('tgLog').textContent='';
+  try{await loadLib()}catch(e){tgShow('tgNo');return}
+  const id=ls('tg_id'),hash=ls('tg_hash');if(!id||!hash){tgShow('tgSet');return}
+  const {TelegramClient,StringSession}=GramJS;
+  try{
+    if(!tg){tg=new TelegramClient(new StringSession(ls('tg_sess')||''),+id,hash,{connectionRetries:3,useWSS:true,deviceModel:'Course Shelf (web)'});tg.setLogLevel&&tg.setLogLevel('error');tgLog('Telegram နဲ့ ချိတ်နေတယ်...');const slow=setTimeout(()=>tgLog('ကြာနေတယ် — internet စစ်ပါ။ မြန်မာမှာ Telegram ပိတ်ထားရင် VPN ဖွင့်ပြီး page ကို refresh လုပ်ပါ'),20000);try{await tg.connect()}finally{clearTimeout(slow)}}
+    if(!await tg.checkAuthorization()){
+      tgShow('tgQr');
+      await tg.signInUserWithQrCode({apiId:+id,apiHash:hash},{
+        qrCode:async c=>{const tok=c.token.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const q=GramJS.qrcode(0,'M');q.addData('tg://login?token='+tok);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})},
+        password:async hint=>{tgShow('tgPw');$('pwHint').textContent=hint?'(hint: '+hint+')':'';$('tgPwIn').value='';$('tgPwIn').focus();return new Promise(r=>pwResolve=r)},
+        onError:async e=>{tgLog('Login မရဘူး: '+(e.errorMessage||e.message));return /PASSWORD_HASH_INVALID/.test(e.errorMessage||'')?false:true}});
+      ls('tg_sess',tg.session.save())}
+    const me=await tg.getMe();$('tgMe').textContent='Login ဝင်ထားတယ်: '+(me.firstName||'')+' '+(me.lastName||'');$('tgLog').textContent='';tgShow('tgOk');
+  }catch(e){tgLog('မရဘူး: '+(e.errorMessage||e.message||e));if(/API_ID|api_id/i.test(e.errorMessage||e.message||'')){ls('tg_id',null);ls('tg_hash',null);tgShow('tgSet')}}
+}
+$('bTg').onclick=()=>{open('ovTg');tgStart()};
+$('tgGo').onclick=()=>{const id=$('tgId').value.trim(),h=$('tgHash').value.trim();if(!/^\d+$/.test(id)||h.length<16){toast('api_id / api_hash မမှန်ဘူး');return}ls('tg_id',id);ls('tg_hash',h);tgStart()};
+$('tgPw').addEventListener('submit',e=>{e.preventDefault();if(pwResolve){pwResolve($('tgPwIn').value);pwResolve=null;tgShow('tgQr');tgLog('စစ်နေတယ်...')}});
+$('tgRun').onclick=()=>{const lines=$('tgLinks').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length){toast('Link ထည့်ပါ');return}
+  runList(lines.map(l=>Object.assign(()=>fromLink(l),{label:l})))};
+$('tgAll').onclick=async()=>{if(!tg)return;tgLog('Join ထားတာတွေ ဖတ်နေတယ်...');const ds=(await tg.getDialogs({})).filter(d=>d.isGroup||d.isChannel);tgLog(ds.length+' ခု တွေ့တယ်');
+  runList(ds.map(d=>Object.assign(()=>describe(d.entity,''),{label:d.title})))};
+$('tgOut').onclick=async()=>{stop=true;try{await tg.invoke(new GramJS.Api.auth.LogOut())}catch(e){}try{await tg.disconnect()}catch(e){}tg=null;ls('tg_sess',null);tgShow('tgSet');$('tgId').value=ls('tg_id')||'';$('tgHash').value=ls('tg_hash')||'';toast('Logout လုပ်ပြီးပြီ')};
 
 try{const s=localStorage.getItem('tgshelf');if(s)st=JSON.parse(s)}catch(e){}
 render();
