@@ -153,7 +153,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     <div class="two"><label>api_id<input id="tgId" inputmode="numeric" autocomplete="off"></label><label>api_hash<input id="tgHash" autocomplete="off"></label></div>
     <div class="end"><button class="pri" type="button" id="tgGo">QR နဲ့ login ဝင်မယ်</button></div>
   </div>
-  <div id="tgQr" hidden><p class="hint">ဖုန်းက Telegram → <b>Settings → Devices → Link Desktop Device</b> နဲ့ scan ဖတ်ပါ</p><div class="qr" id="qrBox"></div></div>
+  <div id="tgQr" hidden><p class="hint">ဖုန်းက Telegram → <b>Settings → Devices → Link Desktop Device</b> နဲ့ scan ဖတ်ပါ</p><div class="qr" id="qrBox"></div><div class="end" style="justify-content:center;margin-top:10px"><button type="button" id="qrDone">Scan ဖတ်ပြီးပြီ</button></div></div>
   <form id="tgPw" hidden><label>Two-step verification password <span id="pwHint" class="hint"></span><input id="tgPwIn" type="password" autocomplete="current-password"></label><div class="end"><button class="pri">ဝင်မယ်</button></div></form>
   <div id="tgOk" hidden>
     <p class="hint" id="tgMe"></p>
@@ -327,6 +327,32 @@ async function runList(list){
     catch(e){bad++;tgLog('✗ '+(job.label||'')+' — '+(e.errorMessage||e.message||e))}
     await sleep(1200)}
   save();render();tgLog('\nပြီးပြီ — အသစ် '+a+' · update '+u+(bad?' · မရ '+bad:''));toast('အသစ် '+a+' ခု · update '+u+' ခု',undoFn)}
+let qrKick=null;
+function drawQr(token){const tok=token.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const q=GramJS.qrcode(0,'M');q.addData('tg://login?token='+tok);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}
+async function qrLogin(apiId,apiHash){
+  /* GramJS ရဲ့ signInUserWithQrCode က scan ပြီးချိန်မှာ "Unexpected" နဲ့ ရပ်သွားတတ်လို့ ကိုယ်တိုင်ရေးထားတာ */
+  const {Api}=GramJS;tgShow('tgQr');
+  const pw={password:async hint=>{tgShow('tgPw');$('pwHint').textContent=hint?'(hint: '+hint+')':'';$('tgPwIn').value='';$('tgPwIn').focus();return new Promise(r=>pwResolve=r)},
+    onError:async e=>{const m=e.errorMessage||e.message||'';tgLog(/PASSWORD_HASH_INVALID/.test(m)?'Password မှားနေတယ် — ပြန်ထည့်ပါ':'Login မရဘူး: '+m);return !/PASSWORD_HASH_INVALID/.test(m)}};
+  let scanned=false;
+  tg.addEventHandler(u=>{if(u instanceof Api.UpdateLoginToken){scanned=true;qrKick&&qrKick()}});
+  for(let round=0;round<40;round++){
+    let r;
+    try{r=await tg.invoke(new Api.auth.ExportLoginToken({apiId,apiHash,exceptIds:[]}))}
+    catch(e){if((e.errorMessage||'')==='SESSION_PASSWORD_NEEDED'){await tg.signInWithPassword({apiId,apiHash},pw);return}throw e}
+    if(r instanceof Api.auth.LoginTokenMigrateTo){
+      tgLog('သင့် account ရှိတဲ့ server ကို ပြောင်းချိတ်နေတယ်...');await tg._switchDC(r.dcId);
+      try{r=await tg.invoke(new Api.auth.ImportLoginToken({token:r.token}))}
+      catch(e){if((e.errorMessage||'')==='SESSION_PASSWORD_NEEDED'){await tg.signInWithPassword({apiId,apiHash},pw);return}throw e}}
+    if(r instanceof Api.auth.LoginTokenSuccess)return;
+    if(!(r instanceof Api.auth.LoginToken))throw new Error('Telegram က မမျှော်လင့်တဲ့ အဖြေ: '+r.className);
+    if(scanned){await new Promise(x=>setTimeout(x,1500));continue}
+    drawQr(r.token);
+    const wait=Math.max(5,Math.min(30,r.expires-Math.floor(Date.now()/1000)-2));
+    await new Promise(res=>{const t=setTimeout(res,wait*1000);qrKick=()=>{clearTimeout(t);qrKick=null;res()}});
+  }
+  throw new Error('QR သက်တမ်းကုန်သွားပြီ — ပြန်ကြိုးစားပါ');
+}
 async function tgStart(){
   $('tgLog').textContent='';
   try{await loadLib()}catch(e){tgShow('tgNo');return}
@@ -336,14 +362,12 @@ async function tgStart(){
     if(!tg){tg=new TelegramClient(new StringSession(ls('tg_sess')||''),+id,hash,{connectionRetries:3,useWSS:true,deviceModel:'Course Shelf (web)'});tg.setLogLevel&&tg.setLogLevel('error');tgLog('Telegram နဲ့ ချိတ်နေတယ်...');const slow=setTimeout(()=>tgLog('ကြာနေတယ် — internet စစ်ပါ။ မြန်မာမှာ Telegram ပိတ်ထားရင် VPN ဖွင့်ပြီး page ကို refresh လုပ်ပါ'),20000);try{await tg.connect()}finally{clearTimeout(slow)}}
     if(!await tg.checkAuthorization()){
       tgShow('tgQr');
-      await tg.signInUserWithQrCode({apiId:+id,apiHash:hash},{
-        qrCode:async c=>{const tok=c.token.toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');const q=GramJS.qrcode(0,'M');q.addData('tg://login?token='+tok);q.make();$('qrBox').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})},
-        password:async hint=>{tgShow('tgPw');$('pwHint').textContent=hint?'(hint: '+hint+')':'';$('tgPwIn').value='';$('tgPwIn').focus();return new Promise(r=>pwResolve=r)},
-        onError:async e=>{tgLog('Login မရဘူး: '+(e.errorMessage||e.message));return /PASSWORD_HASH_INVALID/.test(e.errorMessage||'')?false:true}});
+      await qrLogin(+id,hash);
       ls('tg_sess',tg.session.save())}
     const me=await tg.getMe();$('tgMe').textContent='Login ဝင်ထားတယ်: '+(me.firstName||'')+' '+(me.lastName||'');$('tgLog').textContent='';tgShow('tgOk');
   }catch(e){tgLog('မရဘူး: '+(e.errorMessage||e.message||e));if(/API_ID|api_id/i.test(e.errorMessage||e.message||'')){ls('tg_id',null);ls('tg_hash',null);tgShow('tgSet')}}
 }
+$('qrDone').onclick=()=>{tgLog('စစ်နေတယ်...');qrKick&&qrKick()};
 $('bTg').onclick=()=>{open('ovTg');tgStart()};
 $('tgGo').onclick=()=>{const id=$('tgId').value.trim(),h=$('tgHash').value.trim();if(!/^\d+$/.test(id)||h.length<16){toast('api_id / api_hash မမှန်ဘူး');return}ls('tg_id',id);ls('tg_hash',h);tgStart()};
 $('tgPw').addEventListener('submit',e=>{e.preventDefault();if(pwResolve){pwResolve($('tgPwIn').value);pwResolve=null;tgShow('tgQr');tgLog('စစ်နေတယ်...')}});
