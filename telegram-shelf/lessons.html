@@ -46,6 +46,7 @@ button:disabled{opacity:.5;cursor:default}
 .pbar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
 .prog button{min-height:34px;font-size:13px;padding:0 12px}
 #why{margin:0 0 12px}
+.live{margin:12px 0 0;font-size:14px;opacity:.95}
 .dr.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
 .chip{min-height:36px;padding:0 12px;border-radius:99px;font-size:14px;font-weight:600}
@@ -96,6 +97,7 @@ button:disabled{opacity:.5;cursor:default}
     <button id="bTop" class="ghost">Category ပြင်ရန်</button>
     <span class="stat" id="stat"></span>
   </div>
+  <p class="live" id="live"></p>
   <div class="prog" id="prog" hidden><div class="pbar"><i id="pfill"></i></div><span id="ptxt"></span> <button id="pStop" type="button">ရပ်မယ်</button></div>
 </div></header>
 
@@ -149,7 +151,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)};
-const log=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;const t=m.trim();if(t){$('ptxt').textContent=t;$('prog').hidden=false}};
+const log=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;const t=m.trim();if(t&&!quiet){$('ptxt').textContent=t;$('prog').hidden=false}};
+let quiet=false;
 const open=id=>$(id).classList.add('open');
 const close=()=>document.querySelectorAll('.ov.open').forEach(o=>o.classList.remove('open'));
 
@@ -189,7 +192,7 @@ function expand(t,ds){
 function cluster(){
   const docs=L.map(x=>({x,tt:terms(x.ti+' '+(x.f||'').replace(/[_.\-]+/g,' ')),all:terms(x.ti+'\n'+x.tx+' '+(x.f||'').replace(/[_.\-]+/g,' '))}));
   const N=docs.length,df=new Map();docs.forEach(d=>d.all.forEach(t=>df.set(t,(df.get(t)||0)+1)));
-  const minDf=Math.max(3,Math.ceil(N*0.004)),maxDf=Math.max(minDf+1,N*0.3);
+  const minDf=Math.max(3,Math.ceil(N*0.004)),maxDf=Math.max(minDf+1,N*0.6);
   // မကြာခဏ ပါပေမဲ့ အကုန်နီးပါးမှာ ပါနေတာ (ဥပမာ "သင်ခန်းစာ") မယူဘူး
   const cand=[...df].filter(([t,n])=>n>=minDf&&n<=maxDf&&!ignore.has(t)&&!generic(t)).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length);
   const covered=new Uint8Array(N),chosen=[];
@@ -258,9 +261,9 @@ async function openPicker(){
   $('picks').innerHTML=dialogs.map((d,i)=>`<label class="pk" data-t="${esc(d.t.toLowerCase())}"><input type="checkbox" data-i="${i}" ${chans[d.id]?'checked':''}><span>${esc(d.t)}</span><small>${cnt[d.id]?cnt[d.id]+' ခု':''}</small></label>`).join('');
   $('pkBody').hidden=false;$('pkGo').disabled=false}
 
-async function sync(list,limit){
-  if(syncing)return;syncing=true;stop=false;$('pkStop').hidden=false;$('pkGo').disabled=true;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=true;let total=0;
-  $('prog').hidden=false;
+async function sync(list,limit,q){
+  if(syncing)return 0;syncing=true;quiet=!!q;stop=false;$('pkStop').hidden=false;$('pkGo').disabled=true;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=true;let total=0;
+  if(!quiet)$('prog').hidden=false;
   for(const [di,d] of list.entries()){if(stop)break;$('pfill').style.width=(di/list.length*100)+'%';
     const ch=chans[d.id]||(chans[d.id]={id:d.id,t:d.t,u:d.u,bc:d.bc,last:0});Object.assign(ch,{t:d.t,u:d.u,bc:d.bc});
     log('⏳ '+d.t+(ch.last?' (အသစ်တွေ)':''));let got=0,seen=0,batch=[],max=ch.last;
@@ -274,7 +277,8 @@ async function sync(list,limit){
       await commit(batch);ch.last=max;saveMeta();total+=got;log('✓ '+d.t+' — သင်ခန်းစာ '+got+' ခု (post '+seen+')')}
     catch(e){await commit(batch);log('✗ '+d.t+' — '+(e.errorMessage||e.message))}}
   $('pfill').style.width='100%';log((stop?'ရပ်လိုက်ပြီ':'ပြီးပြီ')+' — သင်ခန်းစာ အသစ် '+total+' ခု၊ category '+cats.length+' ခု ခွဲပြီး');ls('tg_auto','1');
-  syncing=false;$('pkStop').hidden=true;$('pStop').hidden=true;$('pkGo').disabled=false;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=false;render()}
+  syncing=false;$('pkStop').hidden=true;$('pStop').hidden=true;$('pkGo').disabled=false;$('bSync').disabled=$('bUpd').disabled=$('bAll').disabled=false;
+  if(quiet&&total)toast('သင်ခန်းစာ အသစ် '+total+' ခု ထည့်ပြီးပြီ');quiet=false;render();stampSync();return total}
 async function commit(batch){if(!batch.length)return;
   // album ဖြစ်ပြီး batch ခြားသွားရင်တောင် key မထပ်အောင် ရှိပြီးသားကို အစားထိုး
   const map=new Map(L.map(x=>[x.k,x]));batch.forEach(x=>{const o=map.get(x.k);if(o&&o.mt){x.tp=o.tp;x.mt=1}map.set(x.k,x)});L=[...map.values()];cluster();await dbPut(L);render()}
@@ -312,7 +316,7 @@ function render(){
     <div><h3>${esc(x.ti)}</h3>${x.tx&&x.tx.split('\n').slice(1).join(' ').trim()?`<p>${esc(x.tx.split('\n').slice(1).join(' '))}</p>`:''}
       <div class="meta"><span>${esc(chans[x.ch]?.t||'')}</span><span>${fmtD(x.d)}</span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.size?`<span>${fmtSize(x.size)}</span>`:''}${x.n>1?`<span>${x.n} ဖိုင်</span>`:''}${(x.br||[]).map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.dup?`<span class="tag">+${x.dup} channel မှာ ထပ်ရှိ</span>`:''}</div>
       <div class="acts">${/^https:\/\//.test(x.l)?`<a class="btn" href="${esc(x.l)}" target="_blank" rel="noopener">Telegram မှာ ကြည့်မယ်</a>`:''}<select data-mv="${esc(x.k)}" aria-label="အကြောင်းအရာ ရွှေ့ရန်">${tOpts(x.tp)}</select></div></div>
-  </article>`).join(''):`<div class="empty">${L.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':syncing?'Channel တွေထဲက post တွေ ဖတ်နေတယ်...':ls('tg_sess')?'"Channel အကုန် ဖတ်ပြီး ခွဲမယ်" ကိုနှိပ်ပါ':'Login မဝင်ရသေးဘူး — <a href="./">Channel စာရင်း page</a> မှာ "Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်" နဲ့ QR login အရင်ဝင်ပါ'}</div>`;
+  </article>`).join(''):`<div class="empty">${L.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':syncing?'Channel တွေထဲက post တွေ ဖတ်နေတယ်...':ls('tg_sess')?'"Channel ရွေးမယ်" နဲ့ သင်ခန်းစာ channel တွေ ရွေးပါ (ဒါမှမဟုတ် "Channel အကုန် ဖတ်ပြီး ခွဲမယ်") — ပြီးရင် အသစ်တင်တာနဲ့ အလိုလို ထည့်ပေးမယ်':'Login မဝင်ရသေးဘူး — <a href="./">Channel စာရင်း page</a> မှာ "Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်" နဲ့ QR login အရင်ဝင်ပါ'}</div>`;
   $('bMore').hidden=list.length<=shown;$('bMore').textContent='ထပ်ပြမယ် ('+(list.length-shown)+' ခု ကျန်)'}
 
 function openTopics(){
@@ -339,10 +343,28 @@ $('bAll').onclick=syncAll;
 $('pStop').onclick=()=>{stop=true;$('ptxt').textContent='ရပ်နေတယ်...'};
 $('bTop').onclick=openTopics;
 $('bSync').onclick=openPicker;
-$('bUpd').onclick=async()=>{const ids=Object.keys(chans);if(!ids.length){openPicker();return}open('ovPick');$('pkBody').hidden=true;$('log').textContent='';$('pkMsg').textContent='Telegram နဲ့ ချိတ်နေတယ်...';
-  try{await connect();const ds=(await tg.getDialogs({limit:500})).filter(d=>ids.includes(String(d.entity.id)));$('pkMsg').textContent='ယခင်ဆွဲထားတဲ့ channel '+ds.length+' ခုက အသစ်တွေ ဆွဲနေတယ်';
-    await sync(ds.map(d=>({id:String(d.entity.id),t:d.title||'',u:d.entity.username||'',bc:d.entity.className==='Channel',ent:d.entity})),0)}
-  catch(e){$('pkMsg').textContent=e.message==='LOGIN'?loginMsg:'မရဘူး: '+(e.errorMessage||e.message)}};
+/* ---- Auto sync: မှတ်ထားတဲ့ channel တွေကိုပဲ အသစ်တင်တာနဲ့ ထည့် ---- */
+const stampSync=()=>{ls('tg_lastsync',String(Date.now()));goLive();showSync()};
+function showSync(){const t=+ls('tg_lastsync')||0;$('live').textContent=!Object.keys(chans).length?'':(live?'● Live — post အသစ်တက်တာနဲ့ အလိုလို ထည့်မယ်':'Auto sync')+(t?' · နောက်ဆုံး စစ်ချိန် '+new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')}
+async function syncNew(q){
+  const ids=Object.keys(chans);if(!ids.length||syncing)return;
+  try{await connect();const ds=(await tg.getDialogs({limit:500})).filter(d=>ids.includes(String(d.entity.id)));
+    await sync(ds.map(d=>({id:String(d.entity.id),t:d.title||'',u:d.entity.username||'',bc:d.entity.className==='Channel',ent:d.entity})),0,q);goLive()}
+  catch(e){if(!q)$('ptxt').textContent=e.message==='LOGIN'?loginMsg:'မရဘူး: '+(e.errorMessage||e.message)}}
+let live=false;
+function goLive(){if(live||!tg||typeof tg.addEventHandler!=='function')return;live=true;showSync();
+  tg.addEventHandler(async u=>{
+    const m=u&&(u.className==='UpdateNewChannelMessage'||u.className==='UpdateNewMessage')?u.message:null;if(!m||!m.peerId)return;
+    const id=String(m.peerId.channelId??m.peerId.chatId??'');const ch=chans[id];if(!ch)return;
+    if(m.id>ch.last){ch.last=m.id;saveMeta()}
+    const x=parse(m,ch);if(!x)return;
+    const prev=x.g&&L.find(o=>o.ch===x.ch&&o.g===x.g);
+    if(prev){if(x.tx&&!prev.tx.includes(x.tx)){prev.tx=(prev.tx+'\n'+x.tx).slice(0,600);if(/^(ဗီဒီယို|ပုံ|ဖိုင်|PDF)$/.test(prev.ti))prev.ti=x.ti}prev.n=(prev.n||1)+1;cluster();await dbPut([prev]);render();return}
+    x.tp=UNC;L.push(x);cluster();await dbPut([x]);render();stampSync();toast('အသစ်: '+x.ti.slice(0,60)+' → '+x.tp)});
+}
+setInterval(()=>{if(document.visibilityState==='visible')syncNew(true)},3*60*1000);   // live update မရောက်ခဲ့ရင် အရန်
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(+ls('tg_lastsync')||0)>60000)syncNew(true)});
+$('bUpd').onclick=()=>syncNew(false);
 $('pkGo').onclick=()=>{const sel=[...document.querySelectorAll('#picks input:checked')].map(c=>dialogs[+c.dataset.i]);if(!sel.length){toast('Channel ရွေးပါ');return}$('log').textContent='';sync(sel,+$('pkLim').value)};
 $('pkStop').onclick=()=>{stop=true;log('ရပ်နေတယ်...')};
 $('pkAll').onclick=()=>{const bx=[...document.querySelectorAll('#picks .pk:not([hidden]) input')];const on=bx.some(b=>!b.checked);bx.forEach(b=>b.checked=on)};
@@ -352,8 +374,8 @@ $('bMore').onclick=()=>{shown+=60;render()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 dbAll().then(a=>{L=a;L.forEach(x=>{if(!x.mt)x.tp=UNC});cluster();render();
-  // ပထမဆုံးအကြိမ် — login ဝင်ထားရင် channel အကုန် အလိုလို ဖတ်မယ်
-  if(!L.length&&ls('tg_sess')&&!ls('tg_auto'))syncAll()}).catch(()=>{render();toast('ဒီ browser မှာ သိမ်းလို့မရဘူး (private mode ဖြစ်နိုင်)')});
+  // မှတ်ထားတဲ့ channel တွေမှာ အသစ်တင်တာ ရှိမရှိ အလိုလို စစ်မယ်
+  showSync();if(ls('tg_sess')&&Object.keys(chans).length)syncNew(true)}).catch(()=>{render();toast('ဒီ browser မှာ သိမ်းလို့မရဘူး (private mode ဖြစ်နိုင်)')});
 render();
 }
 </script>
