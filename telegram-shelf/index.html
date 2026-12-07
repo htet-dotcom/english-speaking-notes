@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>သင်တန်း Channel စာကြည့်တိုက်</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, calm and quick to scan
+   IDEA a library card catalogue: each Telegram group is a card filed in a labelled drawer
+   PICTURE the drawers (categories with counts) above the filed cards themselves
+   COLOUR sky band #2b8fd6, white ground, ink #0f2233, accent amber #f2a516 for pinned
+   TYPE Outfit for figures + Noto Sans Myanmar for text
+   LAYOUT sky band with title, search, add buttons; drawer row; card grid. Phone: stacked, drawers scroll sideways */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1823);--ink:light-dark(#0f2233,#e7f0f7);--mut:light-dark(#5a6b7a,#93a7b8);--sky:light-dark(#2b8fd6,#174f78);--sky2:light-dark(#e8f3fb,#13283a);--card:light-dark(#ffffff,#122232);--line:light-dark(#d7e3ec,#24394c);--amb:#f2a516;--red:light-dark(#c8372d,#ff7b70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Myanmar","Padauk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,44px) max(5vw,16px)}
+.top{background:var(--sky);color:#fff}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,44px)/1.25 "Noto Sans Myanmar",sans-serif;margin:0 0 6px;text-wrap:balance}
+.sub{margin:0 0 18px;opacity:.9}
+.bar{display:flex;flex-wrap:wrap;gap:10px}
+.bar input{flex:1 1 260px}
+input,select,textarea{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:44px;width:100%}
+.top input{border-color:transparent}
+textarea{min-height:140px;resize:vertical}
+button{font:600 15px/1.2 inherit;font-family:inherit;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.top button{background:#fff;color:#0f2233;border-color:#fff}
+.top button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+.stats{display:flex;gap:28px;margin-top:18px;flex-wrap:wrap}
+.stats b{font:700 30px/1 Outfit,sans-serif;display:block}
+.stats span{font-size:14px;opacity:.9}
+.drawers{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.dr{flex:none;scroll-snap-align:start;text-align:start;min-width:140px;padding:12px 14px;border-radius:12px;background:var(--sky2);border:1px solid var(--line);display:grid;gap:2px;height:auto}
+.dr .n{font:700 24px/1 Outfit,sans-serif}
+.dr .l{font-weight:600;font-size:14px;white-space:nowrap}
+.dr.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dr.add{border-style:dashed;background:transparent;place-content:center;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:18px 0 12px}
+.row h2{font-size:20px;margin:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{min-height:40px;font-size:14px}
+.tools select{width:auto;min-height:40px;font-size:14px;padding:6px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:12px}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;display:grid;gap:8px;align-content:start;position:relative}
+.cd.pin{border-color:var(--amb);box-shadow:inset 0 0 0 1px var(--amb)}
+.cd h3{margin:0;font-size:17px;line-height:1.45;padding-right:44px;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;font-size:13px}
+.tag{padding:2px 9px;border-radius:99px;background:var(--sky2);color:var(--ink);white-space:nowrap}
+.tag.k{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.note{margin:0;font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+.acts a,.acts button{min-height:38px;font-size:14px;padding:0 12px;border-radius:9px;display:inline-flex;align-items:center;text-decoration:none}
+.acts a{background:var(--sky);color:#fff;font-weight:600}
+.star{position:absolute;top:8px;right:8px;width:40px;min-height:40px;padding:0;border:0;background:transparent;font-size:22px;color:var(--line)}
+.star.on{color:var(--amb)}
+.empty{padding:40px 16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:14px}
+.note-s{font-size:13px;color:var(--mut);margin:14px 0 0}
+.ov{position:fixed;inset:0;background:rgba(5,15,25,.55);display:none;align-items:flex-start;justify-content:center;padding:5vh 16px;overflow-y:auto;z-index:9}
+.ov.open{display:flex}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;padding:20px;width:min(560px,100%);display:grid;gap:12px}
+.dlg h2{margin:0;font-size:20px}
+.dlg label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.end{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:10;max-width:90vw}
+.toast button{min-height:32px;margin-left:10px;background:transparent;color:var(--amb);border:0;padding:0 4px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}.stats{gap:18px}.stats b{font-size:24px}}
+</style>
+</head>
+<body>
+<header class="top band"><div class="wrap">
+  <h1>သင်တန်း Channel စာကြည့်တိုက်</h1>
+  <p class="sub">Telegram group နဲ့ channel တွေကို အမျိုးအစားခွဲပြီး တစ်နေရာထဲမှာ ရှာ၊ ဖွင့်လို့ရအောင်</p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="ရှာရန် — ဥပမာ ဖုန်းပြင်၊ iPhone၊ English" aria-label="ရှာရန်">
+    <button id="bAdd">+ အသစ်ထည့်</button>
+    <button id="bBulk" class="ghost">Link အများကြီး ထည့်</button>
+  </div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <nav class="drawers" id="drawers" aria-label="အမျိုးအစားများ"></nav>
+  <div class="row">
+    <h2 id="ttl">အားလုံး</h2>
+    <div class="tools">
+      <select id="type" aria-label="အမျိုးအစား"><option value="">Group + Channel</option><option value="group">Group သာ</option><option value="channel">Channel သာ</option></select>
+      <select id="sort" aria-label="စီရန်"><option value="new">အသစ်ဆုံး အရင်</option><option value="name">နာမည်အလိုက်</option></select>
+      <button id="bCat">အမျိုးအစား ပြင်ရန်</button>
+      <button id="bBak">Backup</button>
+    </div>
+  </div>
+  <section class="grid" id="grid"></section>
+  <p class="note-s" id="store"></p>
+</div></main>
+
+<div class="ov" id="ovItem"><form class="dlg" id="fItem">
+  <h2 id="fT">အသစ်ထည့်ရန်</h2>
+  <label>Link (t.me/…)<input id="fLink" required placeholder="https://t.me/xxxx"></label>
+  <label>နာမည်<input id="fName" required placeholder="ဥပမာ ဖုန်းပြင် အခြေခံ သင်တန်း"></label>
+  <div class="two">
+    <label>အမျိုးအစား<select id="fCat"></select></label>
+    <label>ပုံစံ<select id="fType"><option value="group">Group</option><option value="channel">Channel</option></select></label>
+  </div>
+  <label>မှတ်စု<input id="fNote" placeholder="ဆရာနာမည်၊ ဘာသင်လဲ၊ စျေးနှုန်း…"></label>
+  <div class="end"><button type="button" data-x>မလုပ်တော့ပါ</button><button class="pri">သိမ်းမယ်</button></div>
+</form></div>
+
+<div class="ov" id="ovBulk"><form class="dlg" id="fBulk">
+  <h2>Link အများကြီး တစ်ခါတည်း ထည့်ရန်</h2>
+  <p class="hint">တစ်ကြောင်းကို တစ်ခု — <b>နာမည် | link</b> ဒါမှမဟုတ် link သက်သက်။ နာမည်ထဲက စကားလုံးကြည့်ပြီး အမျိုးအစား အလိုလို ခွဲပေးမယ်။</p>
+  <textarea id="bTxt" placeholder="iPhone Board Repair | https://t.me/xxxx&#10;Android Software Flash | https://t.me/yyyy&#10;https://t.me/zzzz"></textarea>
+  <label>အမျိုးအစား မသိရင် ထည့်မယ့်နေရာ<select id="bCatD"></select></label>
+  <div class="end"><button type="button" data-x>မလုပ်တော့ပါ</button><button class="pri">ထည့်မယ်</button></div>
+</form></div>
+
+<div class="ov" id="ovCat"><div class="dlg">
+  <h2>အမျိုးအစားများ</h2>
+  <p class="hint">နာမည်ပြောင်းရင် ကတ်တွေလည်း လိုက်ပြောင်းမယ်။ ဖျက်ရင် ကတ်တွေ "အခြား" ထဲ ရွှေ့မယ်။ စကားလုံး (ကော်မာခြား) တွေက အလိုလိုခွဲဖို့ သုံးတယ်။</p>
+  <div id="catList" style="display:grid;gap:8px"></div>
+  <div class="two"><input id="newCat" placeholder="အမျိုးအစား အသစ်"><button id="bNewCat" type="button">ထည့်မယ်</button></div>
+  <div class="end"><button class="pri" type="button" data-x>ပြီးပြီ</button></div>
+</div></div>
+
+<div class="ov" id="ovBak"><div class="dlg">
+  <h2>Backup / ပြန်ထည့်ရန်</h2>
+  <p class="hint">Copy ကိုနှိပ်ပြီး Notes ဒါမှမဟုတ် Telegram Saved Messages ထဲ သိမ်းထားပါ။ ပြန်ထည့်ချင်ရင် အောက်မှာ paste လုပ်ပြီး "ပြန်ထည့်မယ်" ကိုနှိပ်ပါ။</p>
+  <textarea id="bakTxt" spellcheck="false"></textarea>
+  <div class="end"><button type="button" id="bCopy">Copy</button><button type="button" id="bImp">ပြန်ထည့်မယ်</button><button type="button" class="pri" data-x>ပိတ်မယ်</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const OTHER='အခြား';
+const CATS=[
+ {n:'ဖုန်းပြင်',k:'ဖုန်း,phone,repair,ပြင်,iphone,android,board,flash,software,unlock,frp,mobile,samsung,oppo,vivo,redmi,xiaomi,ic,လိုင်း'},
+ {n:'English',k:'english,အင်္ဂလိပ်,ielts,speaking,grammar,vocab,toefl'},
+ {n:'Computer / IT',k:'computer,ကွန်ပျူတာ,laptop,it,network,coding,python,web,excel,office,windows'},
+ {n:'Design',k:'design,photoshop,illustrator,canva,graphic,video,edit,ဒီဇိုင်း'},
+ {n:'စီးပွားရေး',k:'business,marketing,online,ရောင်း,စီးပွား,sale,shop,facebook ads'},
+ {n:OTHER,k:''}];
+const S=Date.now();
+const SAMPLE=[
+ {n:'iPhone Board Level Repair သင်တန်း',l:'https://t.me/example_iphone_board',c:'ဖုန်းပြင်',t:'group',o:'Thu/Sun ည ၈ နာရီ live',p:1},
+ {n:'Android Software & FRP Unlock',l:'https://t.me/example_android_sw',c:'ဖုန်းပြင်',t:'channel',o:'Flash file တွေ တင်ပေးတယ်',p:0},
+ {n:'ဖုန်းပြင် အခြေခံ — Multimeter သုံးနည်း',l:'https://t.me/example_phone_basic',c:'ဖုန်းပြင်',t:'group',o:'',p:0},
+ {n:'Daily English Speaking Practice',l:'https://t.me/example_speaking',c:'English',t:'group',o:'Voice chat မနက်တိုင်း',p:1},
+ {n:'Excel for Office Work',l:'https://t.me/example_excel',c:'Computer / IT',t:'channel',o:'',p:0},
+ {n:'Canva Design Myanmar',l:'https://t.me/example_canva',c:'Design',t:'channel',o:'',p:0}
+].map((x,i)=>({id:'s'+i,sample:1,a:S-i*6e4,...x}));
+
+let st={cats:CATS,items:SAMPLE},cur='',db=null,ref=null,last=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const normLink=s=>{s=String(s||'').trim();if(!s)return'';if(s.startsWith('@'))s='t.me/'+s.slice(1);if(!/^https?:\/\//i.test(s))s='https://'+s;return s.replace(/^http:/i,'https:')};
+const okLink=s=>/^https:\/\//.test(s);
+const guess=txt=>{txt=txt.toLowerCase();for(const c of st.cats){for(const k of (c.k||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)){if(txt.includes(k))return c.n}}return null};
+const nameFrom=l=>{const m=l.match(/t\.me\/(?:\+|joinchat\/)?([^/?#]+)/i);return m?m[1].replace(/[_-]+/g,' '):l};
+
+function toast(msg,undo){const t=$('toast');t.innerHTML=esc(msg)+(undo?'<button id="tU">ပြန်ယူမယ်</button>':'');t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',5000);if(undo)$('tU').onclick=()=>{undo();t.style.display='none'}}
+
+function save(){
+  try{localStorage.setItem('tgshelf',JSON.stringify(st))}catch(e){}
+  if(ref){ref.set({json:JSON.stringify(st),at:Date.now()}).catch(()=>toast('Cloud မှာ သိမ်းလို့မရဘူး — ဒီ browser မှာတော့ သိမ်းထားတယ်'))}
+}
+function snap(){last=JSON.stringify(st)}
+function undoFn(){if(!last)return;st=JSON.parse(last);last=null;save();render()}
+
+function render(){
+  const q=$('q').value.trim().toLowerCase(),ty=$('type').value;
+  const cnt={};st.items.forEach(i=>cnt[i.c]=(cnt[i.c]||0)+1);
+  $('stats').innerHTML=[[st.items.length,'စုစုပေါင်း'],[st.items.filter(i=>i.t==='group').length,'Group'],[st.items.filter(i=>i.t==='channel').length,'Channel'],[st.items.filter(i=>i.p).length,'★ အရေးကြီး']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('drawers').innerHTML=`<button class="dr ${cur===''?'on':''}" data-c=""><span class="n">${st.items.length}</span><span class="l">အားလုံး</span></button><button class="dr ${cur==='★'?'on':''}" data-c="★"><span class="n">${st.items.filter(i=>i.p).length}</span><span class="l">★ အရေးကြီး</span></button>`+
+    st.cats.map(c=>`<button class="dr ${cur===c.n?'on':''}" data-c="${esc(c.n)}"><span class="n">${cnt[c.n]||0}</span><span class="l">${esc(c.n)}</span></button>`).join('')+`<button class="dr add" id="drAdd"><span class="l">+ အမျိုးအစား</span></button>`;
+  let list=st.items.filter(i=>(cur===''||(cur==='★'?i.p:i.c===cur))&&(!ty||i.t===ty)&&(!q||(i.n+' '+i.l+' '+(i.o||'')+' '+i.c).toLowerCase().includes(q)));
+  list.sort((a,b)=>(b.p||0)-(a.p||0)||($('sort').value==='name'?a.n.localeCompare(b.n):b.a-a.a));
+  $('ttl').textContent=(cur===''?'အားလုံး':cur)+' — '+list.length+' ခု';
+  $('grid').innerHTML=list.length?list.map(i=>`<article class="cd ${i.p?'pin':''}">
+    <button class="star ${i.p?'on':''}" data-pin="${esc(i.id)}" aria-label="အရေးကြီးအဖြစ် မှတ်ရန်">★</button>
+    <h3>${esc(i.n)}</h3>
+    <div class="meta"><span class="tag">${esc(i.c)}</span><span class="tag k">${i.t==='channel'?'Channel':'Group'}</span>${i.sample?'<span class="tag k">နမူနာ</span>':''}</div>
+    ${i.o?`<p class="note">${esc(i.o)}</p>`:''}
+    <div class="acts">${okLink(i.l)?`<a href="${esc(i.l)}" target="_blank" rel="noopener">Telegram မှာ ဖွင့်မယ်</a>`:''}<button data-ed="${esc(i.id)}">ပြင်မယ်</button><button data-del="${esc(i.id)}">ဖျက်မယ်</button></div>
+  </article>`).join(''):`<div class="empty">${st.items.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':'မရှိသေးဘူး — "+ အသစ်ထည့်" ဒါမှမဟုတ် "Link အများကြီး ထည့်" ကိုနှိပ်ပါ'}</div>`;
+  const hasS=st.items.some(i=>i.sample);
+  $('store').innerHTML=(ref?'သင့် Claude account မှာ သိမ်းထားလို့ ဖုန်း၊ ကွန်ပျူတာ ဘယ်ကဖွင့်ဖွင့် တူတူပဲ။ ':'ဒီ browser မှာပဲ သိမ်းထားတယ် — Backup ကို မကြာခဏ copy ယူထားပါ။ ')+(hasS?'"နမူနာ" ကတ်တွေက စမ်းကြည့်ဖို့ပါ။ <button id="clrS" style="min-height:32px;font-size:13px">နမူနာတွေ ဖျက်မယ်</button>':'');
+  if(hasS)$('clrS').onclick=()=>{snap();st.items=st.items.filter(i=>!i.sample);save();render();toast('နမူနာတွေ ဖျက်ပြီးပြီ',undoFn)};
+  $('drAdd').onclick=openCats;
+}
+
+const catOpts=sel=>st.cats.map(c=>`<option ${c.n===sel?'selected':''}>${esc(c.n)}</option>`).join('');
+const open=id=>{$(id).classList.add('open');const f=$(id).querySelector('input,textarea');if(f)setTimeout(()=>f.focus(),30)};
+const close=()=>document.querySelectorAll('.ov.open').forEach(o=>o.classList.remove('open'));
+let editing=null;
+function openItem(it){
+  editing=it?it.id:null;$('fT').textContent=it?'ပြင်ရန်':'အသစ်ထည့်ရန်';
+  $('fLink').value=it?it.l:'';$('fName').value=it?it.n:'';$('fNote').value=it?it.o||'':'';
+  $('fCat').innerHTML=catOpts(it?it.c:(cur&&cur!=='★'?cur:st.cats[0].n));$('fType').value=it?it.t:'group';open('ovItem');
+}
+function openCats(){
+  $('catList').innerHTML=st.cats.map((c,i)=>`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px">
+    <input data-cn="${i}" value="${esc(c.n)}" ${c.n===OTHER?'disabled':''} aria-label="နာမည်"><input data-ck="${i}" value="${esc(c.k||'')}" placeholder="စကားလုံးများ" aria-label="စကားလုံး">
+    ${c.n===OTHER?'<span></span>':`<button data-cd="${i}" aria-label="ဖျက်ရန်">✕</button>`}</div>`).join('');
+  open('ovCat');
+}
+
+$('fLink').addEventListener('change',()=>{const l=normLink($('fLink').value);if(!$('fName').value)$('fName').value=nameFrom(l);const g=guess($('fName').value+' '+l);if(g&&!editing)$('fCat').value=g});
+$('fName').addEventListener('change',()=>{const g=guess($('fName').value);if(g&&!editing)$('fCat').value=g});
+$('fItem').addEventListener('submit',e=>{e.preventDefault();snap();
+  const l=normLink($('fLink').value),d={n:$('fName').value.trim()||nameFrom(l),l,c:$('fCat').value,t:$('fType').value,o:$('fNote').value.trim()};
+  if(editing){Object.assign(st.items.find(i=>i.id===editing),d)}else{
+    if(st.items.some(i=>i.l.toLowerCase()===l.toLowerCase())){toast('ဒီ link ရှိပြီးသားပါ');return}
+    st.items.push({id:uid(),a:Date.now(),p:0,...d})}
+  save();close();render();toast(editing?'ပြင်ပြီးပြီ':'ထည့်ပြီးပြီ')});
+$('fBulk').addEventListener('submit',e=>{e.preventDefault();snap();let add=0,dup=0;const seen=new Set(st.items.map(i=>i.l.toLowerCase()));
+  $('bTxt').value.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=>{
+    let n='',l='';const m=line.match(/(https?:\/\/\S+|t\.me\/\S+|@[\w_]{4,})/i);if(!m)return;l=normLink(m[1]);
+    n=line.replace(m[1],'').replace(/[|\-–:]+\s*$|^\s*[|\-–:]+/g,'').trim()||nameFrom(l);
+    if(seen.has(l.toLowerCase())){dup++;return}seen.add(l.toLowerCase());
+    st.items.push({id:uid(),a:Date.now()+add,p:0,n,l,c:guess(n+' '+l)||$('bCatD').value,t:/channel/i.test(line)?'channel':'group',o:''});add++});
+  save();close();render();$('bTxt').value='';toast(add+' ခု ထည့်ပြီးပြီ'+(dup?' · ရှိပြီးသား '+dup+' ခု ကျော်လိုက်တယ်':''),add?undoFn:null)});
+
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-x]');if(!b)return;
+  if(b.hasAttribute('data-x')){close();return}
+  if(b.dataset.c!==undefined){cur=b.dataset.c;render();return}
+  if(b.dataset.pin){const i=st.items.find(x=>x.id===b.dataset.pin);i.p=i.p?0:1;save();render();return}
+  if(b.dataset.ed){openItem(st.items.find(x=>x.id===b.dataset.ed));return}
+  if(b.dataset.del){snap();const i=st.items.find(x=>x.id===b.dataset.del);st.items=st.items.filter(x=>x!==i);save();render();toast('"'+i.n+'" ဖျက်ပြီးပြီ',undoFn);return}
+  if(b.dataset.cd){snap();const c=st.cats[+b.dataset.cd];st.items.forEach(i=>{if(i.c===c.n)i.c=OTHER});st.cats.splice(+b.dataset.cd,1);if(cur===c.n)cur='';save();render();openCats();toast('"'+c.n+'" ဖျက်ပြီးပြီ',undoFn)}
+});
+$('catList').addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.cn){const c=st.cats[+t.dataset.cn],v=t.value.trim();if(!v||st.cats.some(x=>x!==c&&x.n===v)){t.value=c.n;return}st.items.forEach(i=>{if(i.c===c.n)i.c=v});if(cur===c.n)cur=v;c.n=v}
+  if(t.dataset.ck)st.cats[+t.dataset.ck].k=t.value;save();render()});
+$('bNewCat').onclick=()=>{const v=$('newCat').value.trim();if(!v||st.cats.some(c=>c.n===v))return;st.cats.splice(st.cats.length-1,0,{n:v,k:v.toLowerCase()});$('newCat').value='';save();render();openCats()};
+$('bAdd').onclick=()=>openItem(null);
+$('bBulk').onclick=()=>{$('bCatD').innerHTML=catOpts(OTHER);open('ovBulk')};
+$('bCat').onclick=openCats;
+$('bBak').onclick=()=>{$('bakTxt').value=JSON.stringify(st);open('ovBak')};
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('bakTxt').value);toast('Copy ကူးပြီးပြီ')}catch(e){$('bakTxt').select();toast('Copy မရဘူး — စာသားကို ကိုယ်တိုင် select လုပ်ပြီး ကူးပါ')}};
+$('bImp').onclick=()=>{try{const d=JSON.parse($('bakTxt').value);if(!Array.isArray(d.items)||!Array.isArray(d.cats))throw 0;snap();st=d;if(!st.cats.some(c=>c.n===OTHER))st.cats.push({n:OTHER,k:''});save();close();render();toast(st.items.length+' ခု ပြန်ထည့်ပြီးပြီ',undoFn)}catch(e){toast('Backup စာသား မမှန်ဘူး')}};
+['q','type','sort'].forEach(id=>$(id).addEventListener('input',render));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$('q').focus()}});
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)close()}));
+
+try{const s=localStorage.getItem('tgshelf');if(s)st=JSON.parse(s)}catch(e){}
+render();
+
+(async()=>{try{
+  if(!window.claude?.use)return;
+  db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;
+  const id=await user.id();if(!id)return;
+  ref=db.collection('data/users/'+id).doc('shelf');
+  const d=await ref.get();const v=d&&(typeof d.data==='function'?d.data():(d.data??d));
+  if(v&&v.json){st=JSON.parse(v.json)}else{save()}
+  render();
+}catch(e){ref=null;render()}})();
+}
+</script>
+</body>
+</html>
