@@ -46,6 +46,12 @@ button:disabled{opacity:.5;cursor:default}
 .pbar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
 .prog button{min-height:34px;font-size:13px;padding:0 12px}
 #why{margin:0 0 12px}
+.fl{display:grid;gap:4px;font-size:14px;font-weight:600}
+button.danger{color:#c8372d;border-color:color-mix(in srgb,#c8372d 45%,var(--line))}
+button.danger.pri{background:#c8372d;color:#fff;border-color:#c8372d}
+.acts button{min-height:38px;font-size:14px;padding:0 12px}
+.nt{margin:6px 0 0;font-size:14px;padding:6px 10px;border-left:3px solid var(--amb);background:var(--sky2);border-radius:6px;overflow-wrap:anywhere}
+.toast button{min-height:30px;margin-left:10px;background:transparent;color:var(--amb);border:0;padding:0 4px}
 .live{margin:12px 0 0;font-size:14px;opacity:.95}
 .dr.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
@@ -108,6 +114,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="filters">
     <input id="q" type="search" placeholder="ရှာရန် — ဥပမာ အားမဝင်၊ A12၊ PMIC" aria-label="ရှာရန်">
     <select id="fCh" aria-label="Channel"><option value="">Channel အားလုံး</option></select>
+    <button id="bChDel" type="button" class="danger" hidden>ဒီ channel ကို ဖယ်မယ်</button>
     <select id="fTy" aria-label="အမျိုးအစား"><option value="">အမျိုးအစား အားလုံး</option><option value="video">ဗီဒီယို</option><option value="pdf">PDF</option><option value="file">ဖိုင် (zip/apk…)</option><option value="audio">အသံ</option><option value="photo">ပုံ</option><option value="text">စာ</option></select>
     <select id="fSo" aria-label="စီရန်"><option value="new">အသစ်ဆုံး အရင်</option><option value="old">အဟောင်းဆုံး အရင်</option><option value="ch">Channel အလိုက်</option></select>
   </div>
@@ -126,6 +133,20 @@ button:disabled{opacity:.5;cursor:default}
   </div>
   <pre class="log" id="log"></pre>
   <div class="end"><button type="button" id="pkStop" hidden>ရပ်မယ်</button><button type="button" data-x>ပိတ်မယ်</button><button type="button" class="pri" id="pkGo" disabled>ဆွဲမယ်</button></div>
+</div></div>
+
+<div class="ov" id="ovEd"><form class="dlg" id="fEd">
+  <h2>သင်ခန်းစာ ပြင်ရန်</h2>
+  <label class="fl">ခေါင်းစဉ်<input id="eTi" required></label>
+  <label class="fl">မှတ်စု<textarea id="eNt" rows="3" placeholder="ဥပမာ — အရေးကြီး၊ ဆရာ…၊ ဒုတိယအပိုင်း မပါ"></textarea></label>
+  <label class="fl">Category<select id="eCat"></select></label>
+  <label class="fl" id="eNewL" hidden>Category အသစ် နာမည်<input id="eNew" placeholder="ဥပမာ iPhone Board"></label>
+  <div class="end"><button type="button" id="eDel" class="danger">ဖျက်မယ်</button><span style="flex:1"></span><button type="button" data-x>မလုပ်တော့ပါ</button><button class="pri">သိမ်းမယ်</button></div>
+</form></div>
+
+<div class="ov" id="ovCf"><div class="dlg">
+  <h2 id="cfT"></h2><p class="hint" id="cfM"></p>
+  <div class="end"><button type="button" data-x>မလုပ်တော့ပါ</button><button type="button" class="danger pri" id="cfGo">ဖျက်မယ်</button></div>
 </div></div>
 
 <div class="ov" id="ovTop"><div class="dlg">
@@ -150,7 +171,7 @@ const STOPSYL=new Set('ပါ တယ် မယ် နဲ့ ကို က မျ
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}};
-const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)};
+const toast=(m,undo)=>{const t=$('toast');t.textContent=m;if(undo){const b=document.createElement('button');b.textContent='ပြန်ယူမယ်';b.onclick=()=>{undo();t.style.display='none'};t.appendChild(b)}t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)};
 const log=m=>{const l=$('log');l.textContent+=m+'\n';l.scrollTop=l.scrollHeight;const t=m.trim();if(t&&!quiet){$('ptxt').textContent=t;$('prog').hidden=false}};
 let quiet=false;
 const open=id=>$(id).classList.add('open');
@@ -158,7 +179,8 @@ const close=()=>document.querySelectorAll('.ov.open').forEach(o=>o.classList.rem
 
 let alias=JSON.parse(ls('tg_alias')||'{}');      // term -> နာမည်
 let ignore=new Set(JSON.parse(ls('tg_ignore')||'[]'));
-let cats=[];                                     // [{n,terms,c,rel}]
+let cats=[];
+let del=new Set(JSON.parse(ls('tg_del')||'[]'));  // ဖျက်ထားတဲ့ သင်ခန်းစာ — sync က ပြန်မထည့်ဖို့                                     // [{n,terms,c,rel}]
 let chans=JSON.parse(ls('tg_chans')||'{}');   // id -> {t:title,u:username,last:maxMsgId}
 let L=[];                                       // lessons
 let cur='',brand='',shown=60,tg=null,stop=false,syncing=false;
@@ -166,8 +188,9 @@ let cur='',brand='',shown=60,tg=null,stop=false,syncing=false;
 /* ---- IndexedDB (သင်ခန်းစာ ထောင်ချီ သိမ်းဖို့) ---- */
 const idb=new Promise((res,rej)=>{try{const r=indexedDB.open('tgshelf',1);r.onupgradeneeded=()=>r.result.createObjectStore('lessons',{keyPath:'k'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 async function dbAll(){const d=await idb;return new Promise((res,rej)=>{const q=d.transaction('lessons').objectStore('lessons').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function dbDel(keys){if(!keys.length)return;const d=await idb;return new Promise((res,rej)=>{const tx=d.transaction('lessons','readwrite');const s=tx.objectStore('lessons');keys.forEach(k=>s.delete(k));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
 async function dbPut(arr){if(!arr.length)return;const d=await idb;return new Promise((res,rej)=>{const tx=d.transaction('lessons','readwrite');const s=tx.objectStore('lessons');arr.forEach(x=>s.put(x));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
-const saveMeta=()=>{ls('tg_chans',JSON.stringify(chans));ls('tg_alias',JSON.stringify(alias));ls('tg_ignore',JSON.stringify([...ignore]))};
+const saveMeta=()=>{ls('tg_del',JSON.stringify([...del]));ls('tg_chans',JSON.stringify(chans));ls('tg_alias',JSON.stringify(alias));ls('tg_ignore',JSON.stringify([...ignore]))};
 
 /* ---- စာသားထဲက စကားလုံးတွေကနေ category ထုတ်ခြင်း ---- */
 const sylls=run=>run.replace(/(?<!္)([က-ဪဿ၌-၏])(?![်္])/g,'|$1').split('|').filter(Boolean);
@@ -281,7 +304,7 @@ async function sync(list,limit,q){
   if(quiet&&total)toast('သင်ခန်းစာ အသစ် '+total+' ခု ထည့်ပြီးပြီ');quiet=false;render();stampSync();return total}
 async function commit(batch){if(!batch.length)return;
   // album ဖြစ်ပြီး batch ခြားသွားရင်တောင် key မထပ်အောင် ရှိပြီးသားကို အစားထိုး
-  const map=new Map(L.map(x=>[x.k,x]));batch.forEach(x=>{const o=map.get(x.k);if(o&&o.mt){x.tp=o.tp;x.mt=1}map.set(x.k,x)});L=[...map.values()];cluster();await dbPut(L);render()}
+  const map=new Map(L.map(x=>[x.k,x]));batch.forEach(x=>{if(del.has(x.k))return;const o=map.get(x.k);if(o){if(o.mt){x.tp=o.tp;x.mt=1}if(o.et){x.ti=o.ti;x.et=1}if(o.nt)x.nt=o.nt}map.set(x.k,x)});L=[...map.values()];cluster();await dbPut(L);render()}
 
 /* ---- ပြသခြင်း ---- */
 const fmtD=s=>{const d=new Date(s*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -293,7 +316,7 @@ function filtered(ignoreTopic){
   const seenDoc=new Map();const out=[];
   for(const x of L){
     if(ch&&x.ch!==ch)continue;if(ty&&x.ty!==ty)continue;if(brand&&!(x.br||[]).includes(brand))continue;
-    if(q&&!(x.ti+' '+x.tx+' '+x.f).toLowerCase().includes(q))continue;
+    if(q&&!(x.ti+' '+x.tx+' '+x.f+' '+(x.nt||'')).toLowerCase().includes(q))continue;
     if(x.doc){const o=seenDoc.get(x.doc);if(o){o.dup=(o.dup||0)+1;continue}seenDoc.set(x.doc,x);x.dup=0}
     out.push(x)}
   return ignoreTopic?out:out.filter(x=>!cur||x.tp===cur)}
@@ -307,7 +330,7 @@ function render(){
   const bc={};L.forEach(x=>(x.br||[]).forEach(b=>bc[b]=(bc[b]||0)+1));
   $('brands').innerHTML=Object.keys(bc).length?`<button class="chip ${!brand?'on':''}" data-br="">ဖုန်း အားလုံး</button>`+BRANDS.filter(([n])=>bc[n]).map(([n])=>`<button class="chip ${brand===n?'on':''}" data-br="${esc(n)}">${esc(n)} ${bc[n]}</button>`).join(''):'';
   $('why').textContent=L.length?'Category '+cats.length+' ခုကို post '+L.length+' ခုရဲ့ စာသားထဲမှာ ထပ်ခါထပ်ခါ ပါတဲ့ စကားလုံးတွေကနေ ထုတ်ထားတာ။ အောက်က စကားလုံးလေးတွေက အဲ့ category ထဲမှာ အများဆုံး တွဲပါတာတွေ။':'';
-  const chSel=$('fCh').value;$('fCh').innerHTML='<option value="">Channel အားလုံး</option>'+Object.values(chans).sort((a,b)=>a.t.localeCompare(b.t)).map(c=>`<option value="${esc(c.id)}" ${c.id===chSel?'selected':''}>${esc(c.t)}</option>`).join('');
+  const chSel=$('fCh').value;$('bChDel').hidden=!chSel;$('fCh').innerHTML='<option value="">Channel အားလုံး</option>'+Object.values(chans).sort((a,b)=>a.t.localeCompare(b.t)).map(c=>`<option value="${esc(c.id)}" ${c.id===chSel?'selected':''}>${esc(c.t)}</option>`).join('');
   let list=base.filter(x=>!cur||x.tp===cur);const so=$('fSo').value;
   list.sort(so==='old'?(a,b)=>a.d-b.d:so==='ch'?(a,b)=>(chans[a.ch]?.t||'').localeCompare(chans[b.ch]?.t||'')||b.d-a.d:(a,b)=>b.d-a.d);
   const tOpts=sel=>[...cats.map(c=>c.n),UNC].map(n=>`<option ${n===sel?'selected':''}>${esc(n)}</option>`).join('');
@@ -315,7 +338,8 @@ function render(){
     <div class="ic ${x.ty}">${TYN[x.ty]}</div>
     <div><h3>${esc(x.ti)}</h3>${x.tx&&x.tx.split('\n').slice(1).join(' ').trim()?`<p>${esc(x.tx.split('\n').slice(1).join(' '))}</p>`:''}
       <div class="meta"><span>${esc(chans[x.ch]?.t||'')}</span><span>${fmtD(x.d)}</span>${x.dur?`<span>${fmtDur(x.dur)}</span>`:''}${x.size?`<span>${fmtSize(x.size)}</span>`:''}${x.n>1?`<span>${x.n} ဖိုင်</span>`:''}${(x.br||[]).map(b=>`<span class="tag">${esc(b)}</span>`).join('')}${x.dup?`<span class="tag">+${x.dup} channel မှာ ထပ်ရှိ</span>`:''}</div>
-      <div class="acts">${/^https:\/\//.test(x.l)?`<a class="btn" href="${esc(x.l)}" target="_blank" rel="noopener">Telegram မှာ ကြည့်မယ်</a>`:''}<select data-mv="${esc(x.k)}" aria-label="အကြောင်းအရာ ရွှေ့ရန်">${tOpts(x.tp)}</select></div></div>
+      ${x.nt?`<p class="nt">${esc(x.nt)}</p>`:''}
+      <div class="acts">${/^https:\/\//.test(x.l)?`<a class="btn" href="${esc(x.l)}" target="_blank" rel="noopener">Telegram မှာ ကြည့်မယ်</a>`:''}<select data-mv="${esc(x.k)}" aria-label="အကြောင်းအရာ ရွှေ့ရန်">${tOpts(x.tp)}</select><button type="button" data-ed="${esc(x.k)}">ပြင်မယ်</button><button type="button" class="danger" data-del="${esc(x.k)}">ဖျက်မယ်</button></div></div>
   </article>`).join(''):`<div class="empty">${L.length?'ရှာတာနဲ့ ကိုက်တာ မရှိဘူး':syncing?'Channel တွေထဲက post တွေ ဖတ်နေတယ်...':ls('tg_sess')?'"Channel ရွေးမယ်" နဲ့ သင်ခန်းစာ channel တွေ ရွေးပါ (ဒါမှမဟုတ် "Channel အကုန် ဖတ်ပြီး ခွဲမယ်") — ပြီးရင် အသစ်တင်တာနဲ့ အလိုလို ထည့်ပေးမယ်':'Login မဝင်ရသေးဘူး — <a href="./">Channel စာရင်း page</a> မှာ "Telegram နဲ့ ချိတ်ပြီး ခွဲမယ်" နဲ့ QR login အရင်ဝင်ပါ'}</div>`;
   $('bMore').hidden=list.length<=shown;$('bMore').textContent='ထပ်ပြမယ် ('+(list.length-shown)+' ခု ကျန်)'}
 
@@ -357,9 +381,9 @@ function goLive(){if(live||!tg||typeof tg.addEventHandler!=='function')return;li
     const m=u&&(u.className==='UpdateNewChannelMessage'||u.className==='UpdateNewMessage')?u.message:null;if(!m||!m.peerId)return;
     const id=String(m.peerId.channelId??m.peerId.chatId??'');const ch=chans[id];if(!ch)return;
     if(m.id>ch.last){ch.last=m.id;saveMeta()}
-    const x=parse(m,ch);if(!x)return;
+    const x=parse(m,ch);if(!x||del.has(x.k))return;
     const prev=x.g&&L.find(o=>o.ch===x.ch&&o.g===x.g);
-    if(prev){if(x.tx&&!prev.tx.includes(x.tx)){prev.tx=(prev.tx+'\n'+x.tx).slice(0,600);if(/^(ဗီဒီယို|ပုံ|ဖိုင်|PDF)$/.test(prev.ti))prev.ti=x.ti}prev.n=(prev.n||1)+1;cluster();await dbPut([prev]);render();return}
+    if(prev){if(x.tx&&!prev.tx.includes(x.tx)){prev.tx=(prev.tx+'\n'+x.tx).slice(0,600);if(!prev.et&&/^(ဗီဒီယို|ပုံ|ဖိုင်|PDF)$/.test(prev.ti))prev.ti=x.ti}prev.n=(prev.n||1)+1;cluster();await dbPut([prev]);render();return}
     x.tp=UNC;L.push(x);cluster();await dbPut([x]);render();stampSync();toast('အသစ်: '+x.ti.slice(0,60)+' → '+x.tp)});
 }
 setInterval(()=>{if(document.visibilityState==='visible')syncNew(true)},3*60*1000);   // live update မရောက်ခဲ့ရင် အရန်
@@ -369,6 +393,32 @@ $('pkGo').onclick=()=>{const sel=[...document.querySelectorAll('#picks input:che
 $('pkStop').onclick=()=>{stop=true;log('ရပ်နေတယ်...')};
 $('pkAll').onclick=()=>{const bx=[...document.querySelectorAll('#picks .pk:not([hidden]) input')];const on=bx.some(b=>!b.checked);bx.forEach(b=>b.checked=on)};
 $('pkQ').oninput=()=>{const q=$('pkQ').value.trim().toLowerCase();document.querySelectorAll('#picks .pk').forEach(p=>p.hidden=q&&!p.dataset.t.includes(q))};
+/* ---- ပြင်ခြင်း / ဖျက်ခြင်း ---- */
+const NEWC='+ Category အသစ်…';
+let editing=null;
+function openEdit(k){const x=L.find(y=>y.k===k);if(!x)return;editing=x;
+  $('eTi').value=x.ti;$('eNt').value=x.nt||'';
+  $('eCat').innerHTML=[...cats.map(c=>c.n),UNC,NEWC].map(n=>`<option ${n===x.tp?'selected':''}>${esc(n)}</option>`).join('');
+  $('eNewL').hidden=true;$('eNew').value='';open('ovEd');setTimeout(()=>$('eTi').focus(),30)}
+$('eCat').onchange=()=>{$('eNewL').hidden=$('eCat').value!==NEWC;if(!$('eNewL').hidden)$('eNew').focus()};
+$('fEd').addEventListener('submit',e=>{e.preventDefault();const x=editing;if(!x)return;
+  const ti=$('eTi').value.trim();if(ti&&ti!==x.ti){x.ti=ti;x.et=1}
+  x.nt=$('eNt').value.trim();if(!x.nt)delete x.nt;
+  let c=$('eCat').value;if(c===NEWC){c=$('eNew').value.trim();if(!c||c===UNC){toast('Category နာမည် ထည့်ပါ');return}}
+  if(c!==x.tp){x.tp=c;x.mt=c!==UNC?1:0}
+  cluster();dbPut([x]);close();render();toast('ပြင်ပြီးပြီ')});
+function confirmBox(title,msg,go){$('cfT').textContent=title;$('cfM').textContent=msg;$('cfGo').onclick=()=>{close();go()};open('ovCf')}
+async function removeLessons(xs,msg){
+  const keys=new Set(xs.map(x=>x.k));L=L.filter(x=>!keys.has(x.k));keys.forEach(k=>del.add(k));saveMeta();cluster();await dbDel([...keys]);render();
+  toast(msg,async()=>{keys.forEach(k=>del.delete(k));L.push(...xs);saveMeta();cluster();await dbPut(xs);render()})}
+$('eDel').onclick=()=>{const x=editing;close();if(x)removeLessons([x],'"'+x.ti.slice(0,40)+'" ဖျက်ပြီးပြီ')};
+$('bChDel').onclick=()=>{const id=$('fCh').value,ch=chans[id];if(!ch)return;const xs=L.filter(x=>x.ch===id);
+  confirmBox('"'+ch.t+'" ကို ဖယ်မလား','ဒီ channel ရဲ့ သင်ခန်းစာ '+xs.length+' ခု ဖျက်ပြီး auto sync လည်း ရပ်မယ်။ Telegram ထဲက channel ကိုတော့ မထိဘူး။',async()=>{
+    const saved=ch;delete chans[id];$('fCh').value='';saveMeta();L=L.filter(x=>x.ch!==id);cluster();await dbDel(xs.map(x=>x.k));render();
+    toast('"'+saved.t+'" ဖယ်ပြီးပြီ',async()=>{chans[id]=saved;L.push(...xs);saveMeta();cluster();await dbPut(xs);render()})})};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ed)openEdit(b.dataset.ed);
+  if(b.dataset.del){const x=L.find(y=>y.k===b.dataset.del);if(x)removeLessons([x],'"'+x.ti.slice(0,40)+'" ဖျက်ပြီးပြီ')}});
 $('bMore').onclick=()=>{shown+=60;render()};
 ['q','fCh','fTy','fSo'].forEach(id=>$(id).addEventListener('input',()=>{shown=60;render()}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
